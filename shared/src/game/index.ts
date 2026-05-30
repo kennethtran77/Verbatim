@@ -28,3 +28,5 @@ export const gameModes = [
 ];
 
 export type GameMode = typeof gameModes[number];
+
+export const GAME_CODE_LENGTH = 6;
