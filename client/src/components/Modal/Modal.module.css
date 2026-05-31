@@ -1,28 +1,80 @@
-.modal-back {
+.backdrop {
     position: fixed;
-    z-index: 10;
-    left: 0;
-    top: 0; 
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-    background-color: rgba(0, 0, 0, 0.4);
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(17, 17, 17, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    padding: 24px;
+    box-sizing: border-box;
+    animation: fadeIn 150ms ease-out;
 }
 
 .modal {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    position: relative;
     background-color: white;
-    border-radius: 5px;
-    border: 1px solid darkgrey;
-    padding: 15px;
-    z-index: 11;
+    border-radius: 16px;
+    padding: 32px 28px 28px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+    max-width: 480px;
+    width: 100%;
+    box-sizing: border-box;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    animation: popIn 160ms ease-out;
 }
 
-.delete {
+.closeButton {
     position: absolute;
-    top: -5px;
-    right: -5px;
+    top: 14px;
+    right: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background-color: rgba(206, 130, 219, 0.15);
+    color: var(--main-colour);
+    cursor: pointer;
+    transition: 200ms;
+    padding: 0;
+}
+
+.closeButton:hover {
+    background-color: var(--main-colour);
+    color: white;
+}
+
+.closeButton:focus-visible {
+    outline: 2px solid var(--main-colour);
+    outline-offset: 2px;
+}
+
+.title {
+    margin: 0 0 12px 0;
+    font-size: 22px;
+    font-weight: 800;
+    color: #111;
+    padding-right: 36px;
+}
+
+.body {
+    color: #1a1a1a;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes popIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
 }

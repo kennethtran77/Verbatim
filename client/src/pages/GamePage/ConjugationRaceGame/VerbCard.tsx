@@ -1,110 +1,126 @@
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import Card from '../../../components/Card/Card';
+import { ChangeEvent, KeyboardEvent } from 'react';
 
-import { Subject, Verb } from '@verbatim/shared/conjugation_race';
-
+import ScheduleIcon from '@mui/icons-material/Schedule';
 import FemaleIcon from '@mui/icons-material/Female';
 import MaleIcon from '@mui/icons-material/Male';
 import GroupIcon from '@mui/icons-material/Group';
 import PersonIcon from '@mui/icons-material/Person';
-import Input from '../../../components/Input/Input';
-import { ChangeEvent } from 'react';
-import Button from '../../../components/Button/Button';
-
 import LoopIcon from '@mui/icons-material/Loop';
+import VolumeUpIcon from '@mui/icons-material/VolumeUp';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import FastForwardIcon from '@mui/icons-material/FastForward';
+
+import Button from '../../../components/Button/Button';
+import { Subject, Verb } from '@verbatim/shared/conjugation_race';
+
+import styles from './VerbCard.module.css';
+import Card from '../../../components/Card/Card';
 
 export type VerbCardProps = {
     verb: Verb;
     value: string;
-    handleChange: (e: ChangeEvent<HTMLInputElement>) => any;
+    handleChange: (e: ChangeEvent<HTMLInputElement>) => void;
     handleSubmit: () => void;
     handleSkip: () => void;
     correctAnswer?: string;
 };
 
-const getGenderIcon = (subject: Subject) => {
-    switch (subject) {
-        case "elle":
-        case "elles":
-            return <span title="Feminine"><FemaleIcon style={{ fontSize: '40px' }} /></span>;
-        default:
-            return <span title="Masculine"><MaleIcon style={{ fontSize: '40px' }} /></span>;
-    };
-};
+const isFeminine = (s: Subject) => s === 'elle' || s === 'elles';
+const isPlural = (s: Subject) => s === 'ils' || s === 'elles' || s === 'nous' || s === 'on' || s === 'vous';
 
-const getPluralityIcon = (subject: Subject) => {
-    switch (subject) {
-        case "ils":
-        case "elles":
-        case "nous":
-        case "on":
-        case "vous":
-            return <span title="Plural"><GroupIcon style={{ fontSize: '40px' }} /></span>;
-        default:
-            return <span title="Singular"><PersonIcon style={{ fontSize: '40px' }} /></span>;
-    };
+const speak = (text: string) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'fr-FR';
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
 };
 
 const VerbCard = ({ verb, value, handleChange, handleSubmit, handleSkip, correctAnswer = '' }: VerbCardProps) => {
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') {
+            e.preventDefault();
             handleSubmit();
         }
     };
 
+    const GenderIcon = isFeminine(verb.subject) ? FemaleIcon : MaleIcon;
+    const PluralityIcon = isPlural(verb.subject) ? GroupIcon : PersonIcon;
+    const genderTitle = isFeminine(verb.subject) ? 'Feminine' : 'Masculine';
+    const pluralityTitle = isPlural(verb.subject) ? 'Plural' : 'Singular';
+
     return (
-        <Card
-            icon={<AccessTimeIcon style={{ fontSize: '40px' }} />}
-            header={<h2 style={{ margin: 0 }}>{verb.tense.display}</h2>}
-            headerAlign="center"
-            cardStyle={{
-                minWidth: '500px',
-                maxWidth: '700px',
-                height: '380px',
-                maxHeight: '400px',
-                display: 'flex',
-                flexDirection: 'column'
-            }}
-            bodyStyle={{
-                display: 'flex',
-                flexDirection: 'column',
-                height: '100%'
-            }}
-        >
-            <div className="center-flex align-items-center" style={{ fontSize: '24px', marginTop: '20px', marginBottom: '20px', gap: '20px' }}>
-                { verb.subject }
-                { getGenderIcon(verb.subject) }
-                { getPluralityIcon(verb.subject) }
-                { verb.pronominal && <span title="Pronominal"><LoopIcon style={{ fontSize: '40px' }} /></span>}
-            </div>
-            <Input
-                label={"Verb Input"}
-                breakLine
-                value={value}
-                onChange={handleChange}
-                autoComplete="off"
-                hideLabel
-                onKeyDown={handleKeyDown}
-            />
-            <span className="center-flex" style={{ fontSize: '24px', marginTop: '10px', marginBottom: '10px' }}>{verb.infinitive}</span>
-            <div style={{ marginTop: 'auto' }}>
-                { correctAnswer && <span><strong>Correct Answer</strong>: {correctAnswer}</span>}
-                <span className="space-between gap" style={{ marginTop: '10px' }}>
+        <Card padding={0}>
+            <header className={styles.header}>
+                <ScheduleIcon fontSize="small" />
+                <span>{verb.tense.display}</span>
+            </header>
+
+            <div className={styles.body}>
+                <div className={styles.subjectRow}>
+                    <span className={styles.subject}>{verb.subject}</span>
+                    <span className={styles.genderBadge} title={genderTitle} aria-label={genderTitle}>
+                        <GenderIcon />
+                    </span>
+                    <span className={styles.pluralityIcon} title={pluralityTitle} aria-label={pluralityTitle}>
+                        <PluralityIcon />
+                    </span>
+                    {verb.pronominal && (
+                        <span className={styles.pluralityIcon} title="Pronominal" aria-label="Pronominal">
+                            <LoopIcon />
+                        </span>
+                    )}
+                </div>
+
+                <input
+                    className={styles.input}
+                    type="text"
+                    value={value}
+                    onChange={handleChange}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Entrez la forme correcte..."
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    aria-label="Verb input"
+                    autoFocus
+                />
+
+                <div className={styles.verbRow}>
+                    <span className={styles.verb}>{verb.infinitive}</span>
+                    <button
+                        type="button"
+                        className={styles.audioButton}
+                        onClick={() => speak(verb.infinitive)}
+                        aria-label="Pronounce verb"
+                    >
+                        <VolumeUpIcon />
+                    </button>
+                </div>
+
+                {correctAnswer && (
+                    <div className={styles.correctAnswer}>
+                        Correct answer: <strong>{correctAnswer}</strong>
+                    </div>
+                )}
+
+                <div className={styles.actions}>
                     <Button
                         text="Skip"
-                        type="purple"
+                        type="clear"
                         onClick={handleSkip}
+                        icon={<FastForwardIcon />}
                         align="center"
-                        style={{ width: '40%' }}
                     />
                     <Button
                         text="Submit"
-                        type='yellow'
+                        type="yellow"
                         onClick={handleSubmit}
+                        icon={<ArrowForwardIcon />}
                         align="center"
-                        style={{ width: '40%' }}
                     />
-                </span>
+                </div>
             </div>
         </Card>
     );

@@ -1,8 +1,28 @@
 #background {
-    height: 100vh;
-    width: 100vw;
-    background-image: linear-gradient(105deg, transparent 70%, #D9D9D9 20%);
-    padding: 0;
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
     margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background-color: #F4F4F4;
+}
+
+/* Decorations pinned to the viewport so they never push document height */
+.decorations {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: url('/background.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.content {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
     box-sizing: border-box;
 }

@@ -2,9 +2,9 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import PercentIcon from '@mui/icons-material/Percent';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import BarChartIcon from '@mui/icons-material/BarChart';
 
-import Card from '../Card/Card';
+import styles from './StatsCard.module.css';
 
 export type StatsCardProps = {
     seen: number;
@@ -15,29 +15,38 @@ export type StatsCardProps = {
 };
 
 const StatsCard = ({ seen, correct, incorrect, highlightCorrect = false, highlightIncorrect = false }: StatsCardProps) => {
-    const seenLabel = `${seen} Words Seen`;
-    const correctLabel = `${correct} Words Correctly Answered`;
-    const incorrectLabel = `${incorrect} Words Incorrectly Answered`;
-
-    const ratio: number = Math.round((correct / incorrect) * 100) / 100
-    const ratioLabel = `${ratio} Correct/Incorrect Ratio`;
+    const answered = correct + incorrect;
+    const accuracy = answered === 0 ? '—' : `${Math.round((correct / answered) * 100)}%`;
 
     return (
-        <Card
-            icon={<AccessTimeIcon />}
-            header={<h3 style={{ margin: 0 }}>Stats</h3>}
-            cardStyle={{
-                minWidth: '250px',
-                minHeight: '300px'
-            }}
-        >
-            <div className="flex-column gap">
-                <span className="flex gap align-items-center" aria-label={seenLabel} title={seenLabel}><VisibilityIcon /> {seen}</span>
-                <span className="flex gap align-items-center" aria-label={correctLabel} title={correctLabel} style={highlightCorrect ? { color: 'green' } : { color: 'black' }}><CheckCircleIcon /> {correct}</span>
-                <span className="flex gap align-items-center" aria-label={incorrectLabel} title={incorrectLabel} style={highlightIncorrect ? { color: 'red' } : { color: 'black' }}><CancelIcon /> {incorrect}</span>
-                <span className="flex gap align-items-center" aria-label={ratioLabel} title={ratioLabel}><PercentIcon /> {ratio}</span>
-            </div>
-        </Card>
+        <div className={styles.card}>
+            <header className={styles.header}>
+                <BarChartIcon />
+                <span>Stats</span>
+            </header>
+            <ul className={styles.list}>
+                <li className={styles.row}>
+                    <VisibilityIcon className={styles.icon} fontSize="small" />
+                    <span className={styles.value}>{seen}</span>
+                    <span className={styles.label}>Seen</span>
+                </li>
+                <li className={`${styles.row} ${highlightCorrect ? styles.flashCorrect : ''}`}>
+                    <CheckCircleIcon className={styles.icon} fontSize="small" />
+                    <span className={styles.value}>{correct}</span>
+                    <span className={styles.label}>Correct</span>
+                </li>
+                <li className={`${styles.row} ${highlightIncorrect ? styles.flashIncorrect : ''}`}>
+                    <CancelIcon className={styles.icon} fontSize="small" />
+                    <span className={styles.value}>{incorrect}</span>
+                    <span className={styles.label}>Wrong</span>
+                </li>
+                <li className={styles.row}>
+                    <PercentIcon className={styles.icon} fontSize="small" />
+                    <span className={styles.value}>{accuracy}</span>
+                    <span className={styles.label}>Accuracy</span>
+                </li>
+            </ul>
+        </div>
     );
 };
 

@@ -1,117 +1,86 @@
-import { ChangeEvent, CSSProperties } from "react";
-import { Duration } from "@verbatim/shared/game";
-import Input from "../../../components/Input/Input";
-import Toggle, { ToggleChangeEvent } from "../../../components/Toggle/Toggle";
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+
+import ChipToggle from "../../../components/ChipToggle/ChipToggle";
+import MoodBadge, { MoodVariant } from "../../../components/MoodBadge/MoodBadge";
+import SectionHeader from "../../../components/SectionHeader/SectionHeader";
 import { TenseValue } from "../../../models/tenses";
+
+import styles from './ConjugationRaceForm.module.css';
 
 export type Tenses = {
     [key in TenseValue]: boolean;
 };
 
 export interface ConjugationRaceFormProps {
-    labelStyle?: CSSProperties;
-    gametime: Duration;
-    handleGameTimeChange: (e: ChangeEvent<HTMLInputElement>) => void;
-    handleToggleTense: (e: ToggleChangeEvent) => void;
     tenses: Tenses;
+    handleToggleTense: (tense: TenseValue) => void;
 }
 
-const ConjugationRaceForm = ({ labelStyle, gametime, handleGameTimeChange, handleToggleTense, tenses }: ConjugationRaceFormProps) => {
+type MoodConfig = {
+    variant: MoodVariant;
+    name: string;
+    tenses: { value: TenseValue; display: string }[];
+};
+
+const MOODS: MoodConfig[] = [
+    {
+        variant: 'indicatif',
+        name: 'Indicatif',
+        tenses: [
+            { value: 'PRESENT', display: 'Présent' },
+            { value: 'PASSE_COMPOSE', display: 'Passé composé' },
+            { value: 'IMPARFAIT', display: 'Imparfait' },
+            { value: 'PASSE_SIMPLE', display: 'Passé simple' },
+            { value: 'PLUS_QUE_PARFAIT', display: 'Plus-que-parfait' },
+        ],
+    },
+    {
+        variant: 'conditionnel',
+        name: 'Conditionnel',
+        tenses: [
+            { value: 'CONDITIONNEL_PRESENT', display: 'Présent' },
+        ],
+    },
+    {
+        variant: 'subjonctif',
+        name: 'Subjonctif',
+        tenses: [
+            { value: 'SUBJONCTIF_PRESENT', display: 'Présent' },
+            { value: 'SUBJONCTIF_IMPARFAIT', display: 'Imparfait' },
+        ],
+    },
+    {
+        variant: 'imperatif',
+        name: 'Impératif',
+        tenses: [
+            { value: 'IMPERATIF_PRESENT', display: 'Présent' },
+        ],
+    },
+];
+
+const ConjugationRaceForm = ({ tenses, handleToggleTense }: ConjugationRaceFormProps) => {
     return (
-        <>
-            <label style={labelStyle}>Game Time</label>
-            <div className="flex gap align-items-center">
-                <Input
-                    label="Minutes"
-                    title="minutes"
-                    type="number"
-                    min="0"
-                    max="4"
-                    value={gametime.minutes}
-                    breakLine={false}
-                    onChange={handleGameTimeChange}
-                />
-                <Input
-                    label="Seconds"
-                    title="seconds"
-                    type="number"
-                    min="0"
-                    max="59"
-                    breakLine={false}
-                    value={gametime.seconds}
-                    onChange={handleGameTimeChange}
-                />
+        <section>
+            <SectionHeader icon={<MenuBookIcon />} title="Tenses" />
+            <div className={styles.moods}>
+                {MOODS.map((mood) => (
+                    <div key={mood.variant} className={styles.moodRow}>
+                        <MoodBadge variant={mood.variant} />
+                        <span className={styles.moodName}>{mood.name}</span>
+                        <div className={styles.chips}>
+                            {mood.tenses.map((t) => (
+                                <ChipToggle
+                                    key={t.value}
+                                    label={t.display}
+                                    checked={tenses[t.value]}
+                                    onChange={() => handleToggleTense(t.value)}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                ))}
             </div>
-            <label style={labelStyle}>Tenses</label>
-            <div className="space-between gap">
-                <div className="flex-column gap">
-                    <label>Indicatif</label>
-                    <Toggle
-                        label="Présent"
-                        title="PRESENT"
-                        checked={tenses['PRESENT']}
-                        onChange={handleToggleTense}
-                    />
-                    <Toggle
-                        label="Passé Composé"
-                        title="PASSE_COMPOSE"
-                        checked={tenses['PASSE_COMPOSE']}
-                        onChange={handleToggleTense}
-                    />
-                    <Toggle
-                        label="Imparfait"
-                        title="IMPARFAIT"
-                        checked={tenses['IMPARFAIT']}
-                        onChange={handleToggleTense}
-                    />
-                    <Toggle
-                        label="Passé Simple"
-                        title="PASSE_SIMPLE"
-                        checked={tenses['PASSE_SIMPLE']}
-                        onChange={handleToggleTense}
-                    />
-                    <Toggle
-                        label="Plus-Que-Parfait"
-                        title="PLUS_QUE_PARFAIT"
-                        checked={tenses['PLUS_QUE_PARFAIT']}
-                        onChange={handleToggleTense}
-                    />
-                </div>
-                <div className="flex-column gap">
-                    <label>Conditionnel</label>
-                    <Toggle
-                        label="Présent"
-                        title="CONDITIONNEL_PRESENT"
-                        checked={tenses['CONDITIONNEL_PRESENT']}
-                        onChange={handleToggleTense}
-                    />
-                </div>
-                <div className="flex-column gap">
-                    <label>Subjonctif</label>
-                    <Toggle
-                        label="Présent"
-                        title="SUBJONCTIF_PRESENT"
-                        checked={tenses['SUBJONCTIF_PRESENT']}
-                        onChange={handleToggleTense}
-                    />
-                    <Toggle
-                        label="Imparfait"
-                        title="SUBJONCTIF_IMPARFAIT"
-                        checked={tenses['SUBJONCTIF_IMPARFAIT']}
-                        onChange={handleToggleTense}
-                    />
-                </div>
-                <div className="flex-column gap">
-                    <label>Impératif</label>
-                    <Toggle
-                        label="Présent"
-                        title="IMPERATIF_PRESENT"
-                        checked={tenses['IMPERATIF_PRESENT']}
-                        onChange={handleToggleTense}
-                    />
-                </div>
-            </div>
-        </>
+        </section>
     );
 };
 

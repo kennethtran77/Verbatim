@@ -1,5 +1,4 @@
-import { useCallback, useState } from "react";
-import { useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import GameLobby from "./GameLobby/GameLobby";
@@ -7,6 +6,7 @@ import { LobbyPlayer, Player } from "@verbatim/shared/player";
 import useGameContext from "../../hooks/useGameContext.hook";
 import { GameState } from "@verbatim/shared/game";
 import ConjugationRaceGame from "./ConjugationRaceGame/ConjugationRaceGame";
+import { Verb } from "@verbatim/shared/conjugation_race";
 
 const GamePage = () => {
     const { gameCode: gameCodeParam } = useParams();
@@ -15,7 +15,11 @@ const GamePage = () => {
 
     const [gameState, setGameState] = useState<GameState>('waiting');
     const [gameCounter, setGameCounter] = useState(10);
+    const [firstVerb, setFirstVerb] = useState<Verb>();
     const [gameContext, isGameLoading] = useGameContext(gameCodeParam || '');
+    const globalIO = useMemo(() => gameContext?.getIO().getGlobalIO(), [gameContext]);
+    const lobbyIO = useMemo(() => gameContext?.getIO().getLobbyIO(), [gameContext]);
+    const conjugationRaceIO = useMemo(() => gameContext?.getIO().getActiveIO().getConjugationRaceIO(), [gameContext]);
 
     useEffect(() => {
         if (gameContext) {
@@ -27,20 +31,20 @@ const GamePage = () => {
 
     // listen to game state changes
     useEffect(() => {
-        if (gameContext) {
-            gameContext.getIO().getGlobalIO().onPlayerJoin((player: Player) => setPlayers(prevPlayers => prevPlayers.concat([player])));
-            gameContext.getIO().getGlobalIO().onPlayerQuit((player: Player) => setPlayers(prevPlayers => prevPlayers.filter(p => p.id !== player.id)));
-            gameContext.getIO().getGlobalIO().onGameStateChange((newState: GameState) => setGameState(newState));
-            gameContext.getIO().getGlobalIO().onCounterChange((newCounterValue: number) => setGameCounter(newCounterValue));
-            gameContext.getIO().getGlobalIO().onGameDestroy(() => setGameState('ending'));
+        if (globalIO && conjugationRaceIO) {
+            globalIO.onPlayerJoin((player: Player) => setPlayers(prevPlayers => prevPlayers.concat([player])));
+            globalIO.onPlayerQuit((player: Player) => setPlayers(prevPlayers => prevPlayers.filter(p => p.id !== player.id)));
+            globalIO.onGameStateChange((newState: GameState) => setGameState(newState));
+            globalIO.onCounterChange((newCounterValue: number) => setGameCounter(newCounterValue));
+            globalIO.onGameDestroy(() => setGameState('ending'));
+            conjugationRaceIO.onGameStart((firstVerb: Verb) => setFirstVerb(firstVerb));
         }
 
         return () => {
-            if (gameContext) {
-                gameContext.getIO().getGlobalIO().unlisten();
-            }
+            globalIO?.unlisten();
+            conjugationRaceIO?.unlisten();
         }
-    }, [gameContext]);
+    }, [globalIO, conjugationRaceIO]);
 
     const renderGamePage = () => {
         if (!gameCodeParam)
@@ -52,12 +56,16 @@ const GamePage = () => {
         const getGamePage = () => {
             switch (gameContext.getInitialGameData().settings.mode) {
                 case 'conjugation-race':
+                    if (!conjugationRaceIO) return <LoadingPage />;
+
                     return <ConjugationRaceGame
                         players={players}
                         playerId={gameContext.getInitialGameData().playerId}
-                        io={gameContext.getIO().getActiveIO().getConjugationRaceIO()}
+                        io={conjugationRaceIO}
                         gameState={gameState}
                         gameCounter={gameCounter}
+                        gameSettings={gameContext.getInitialGameData().settings}
+                        firstVerb={firstVerb}
                     />;
                 default:
                     return <></>;
@@ -75,7 +83,7 @@ const GamePage = () => {
                     playerId={gameContext.getInitialGameData().playerId}
                     setPlayerReady={setPlayerReady}
                     timeToStart={gameCounter}
-                    io={gameContext.getIO().getLobbyIO()}
+                    io={lobbyIO!}
                 />;
             case 'active':
             case 'ending':

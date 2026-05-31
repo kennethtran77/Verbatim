@@ -21,6 +21,8 @@
 
     --scale: 1;
     --left-unpad: 0px;
+    margin-left: 10px;
+    margin-top: 10px;
 }
 
 .logo {
@@ -85,6 +87,12 @@
 /* Small logo */
 .small {
     --scale: 2;
+    --left-unpad: calc((var(--rectangle-width) / var(--scale)) / 1.4);
+}
+
+/* Tiny logo (for top bars) */
+.tiny {
+    --scale: 6;
     --left-unpad: calc((var(--rectangle-width) / var(--scale)) / 1.4);
 }
 

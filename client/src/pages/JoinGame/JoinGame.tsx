@@ -1,15 +1,25 @@
-import { ChangeEvent, SyntheticEvent, useState } from "react";
-import PageTitle from "../../components/PageTitle/PageTitle";
-import PlayForWorkIcon from '@mui/icons-material/PlayForWork';
+import { SyntheticEvent, useCallback, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import Input from "../../components/Input/Input";
+import PlayForWorkIcon from '@mui/icons-material/PlayForWork';
+
 import Button from "../../components/Button/Button";
-import { useCallback } from "react";
-import { useServices } from "../../contexts/services";
-import Response from "@verbatim/shared/response";
+import Cluster from "../../components/Cluster/Cluster";
+import FormField from "../../components/FormField/FormField";
+import GameCodeInput from "../../components/GameCodeInput/GameCodeInput";
 import Modal from "../../components/Modal/Modal";
-import { useNavigate } from "react-router-dom";
+import Page from "../../components/Page/Page";
+import PageHeading from "../../components/PageHeading/PageHeading";
+import Stack from "../../components/Stack/Stack";
+import TopBar from "../../components/TopBar/TopBar";
+
+import Response from "@verbatim/shared/response";
+import { GAME_CODE_LENGTH } from "@verbatim/shared/game";
+import { useServices } from "../../contexts/services";
+
+import styles from './JoinGame.module.css';
 
 const JoinGame = () => {
     const { getApi } = useServices();
@@ -19,7 +29,7 @@ const JoinGame = () => {
     const [modalMessage, setModalMessage] = useState('');
 
     const handleEnter = useCallback(async () => {
-        // check if a game with given code exists
+        if (!gameCode) return;
         const res: Response<string> = await getApi().getGameStatus(gameCode);
 
         if (res.data !== 'waiting') {
@@ -29,31 +39,61 @@ const JoinGame = () => {
         }
     }, [gameCode, getApi, navigate]);
 
-    const handleCodeChange = useCallback((e: ChangeEvent<HTMLInputElement>) => setGameCode(e.target.value), []);
-
     const handleSubmitForm = useCallback((e: SyntheticEvent<HTMLFormElement>) => {
         e.preventDefault();
         handleEnter();
-    }, [gameCode, getApi]);
+    }, [handleEnter]);
+
+    const canSubmit = gameCode.length === GAME_CODE_LENGTH;
 
     return (
-        <>
-            <Modal active={Boolean(modalMessage.length)} setActive={(state: boolean) => state ? {} : setModalMessage('')}>{modalMessage}</Modal>
-            <PageTitle icon={<PlayForWorkIcon />} title="Join Game" />
-            <form onSubmit={handleSubmitForm}>
-                <Input
-                    label={<h1 style={{ textAlign: 'center' }}>Game Code</h1>}
-                    breakLine={true}
-                    value={gameCode}
-                    onChange={handleCodeChange}
-                    autoComplete="off"
+        <Page maxWidth={720} padding="20px 48px 32px">
+            <Modal
+                title="Failed to join game..."
+                active={Boolean(modalMessage.length)}
+                onClose={() => setModalMessage('')}
+            >
+                {modalMessage}
+            </Modal>
+
+            <TopBar />
+
+            <Stack gap={28} className={styles.headingSpacer}>
+                <PageHeading
+                    icon={<PlayForWorkIcon />}
+                    title="Join Game"
+                    subtitle="Enter the game code shared by your host."
                 />
-                <div className="space-between gap v-margin">
-                    <Button text="Back" icon={<ArrowBackIcon />} link="/" type='purple' />
-                    <Button text="Enter" icon={<ArrowForwardIcon />} type='yellow' onClick={handleEnter} />
-                </div>
-            </form>
-        </>
+
+                <form className={styles.card} onSubmit={handleSubmitForm}>
+                    <FormField
+                        label="GAME CODE"
+                        variant="caps"
+                        align="center"
+                        hint="The host can find this code in their lobby."
+                    >
+                        <GameCodeInput
+                            length={GAME_CODE_LENGTH}
+                            value={gameCode}
+                            onChange={setGameCode}
+                            onComplete={handleEnter}
+                            autoFocus
+                        />
+                    </FormField>
+                </form>
+
+                <Cluster justify="center" gap={16}>
+                    <Button text="Back" icon={<ArrowBackIcon />} link="/" type="clear" />
+                    <Button
+                        text="Enter Game"
+                        type="yellow"
+                        onClick={handleEnter}
+                        icon={<ArrowForwardIcon />}
+                        disabled={!canSubmit}
+                    />
+                </Cluster>
+            </Stack>
+        </Page>
     );
 };
 

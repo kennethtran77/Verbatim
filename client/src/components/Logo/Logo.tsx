@@ -1,7 +1,7 @@
 import styles from './Logo.module.css';
 
 type LogoProps = {
-    size?: 'big' | 'small';
+    size?: 'big' | 'small' | 'tiny';
 };
 
 const Logo = ({ size = 'big' }: LogoProps) => {

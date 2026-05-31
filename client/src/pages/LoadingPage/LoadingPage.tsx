@@ -4,7 +4,7 @@ import styles from './LoadingPage.module.css';
 
 const LoadingPage = () => {
     return (
-        <div className={`${styles.wrapper} center-flex align-items-center`}>
+        <div className={styles.wrapper}>
             <LoadingElement />
         </div>
     );

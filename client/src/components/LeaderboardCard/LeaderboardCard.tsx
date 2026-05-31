@@ -1,6 +1,8 @@
-import Card from "../Card/Card";
-import LeaderboardIcon from '@mui/icons-material/Leaderboard';
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import { LeaderboardValue } from "@verbatim/shared/conjugation_race";
+
+import styles from './LeaderboardCard.module.css';
+import { getCompactLeaderboardRows } from '../../utils/leaderboardRows';
 
 export type LeaderboardCardProps = {
     leaderboard: LeaderboardValue[];
@@ -8,80 +10,29 @@ export type LeaderboardCardProps = {
 };
 
 const LeaderboardCard = ({ leaderboard, playerName }: LeaderboardCardProps) => {
-    const playerRank: number = leaderboard.findIndex((player: LeaderboardValue) => playerName === player.playerName) + 1;
-    const playerScore: number = leaderboard[playerRank - 1].score;
+    const rows = getCompactLeaderboardRows(leaderboard, playerName);
 
     return (
-        <Card
-            icon={<LeaderboardIcon />}
-            header={<h3 style={{ margin: 0 }}>Leaderboard</h3>}
-            cardStyle={{
-                width: '250px',
-                minHeight: '300px'
-            }}
-        >
-            <ol style={{
-                listStylePosition: 'outside',
-                margin: 0,
-                paddingLeft: 20,
-                gap: 5
-            }}
-            >
-                { playerRank <= 3 ?
-                // If the player is within top 3, display them and the last player
-                    <>
-                        {leaderboard.slice(0, 3).map((player: LeaderboardValue, index: number) => (
-                            <li key={player.playerName} style={player.playerName === playerName ? { fontWeight: 'bold'} : {}} className="">
-                                <span className="flex space-between">
-                                    <div>{player.playerName}</div>
-                                    <div>{player.score}</div>
-                                </span>
-                            </li>
-                        ))}
-                        { leaderboard.length > 3 &&
-                            <>
-                                <span>...</span>
-                                <li key={leaderboard[leaderboard.length - 1].playerName} value={leaderboard.length}>
-                                    <span className="flex space-between">
-                                        <div>{leaderboard[leaderboard.length - 1].playerName}</div>
-                                        <div>{leaderboard[leaderboard.length - 1].score}</div>
-                                    </span>
-                                </li>
-                            </>
-                        }
-                    </>
-                :
-                // If the player is rank 4 or lower, display them in between the top 3 and the last player
-                    <>
-                        {leaderboard.slice(0, 3).map((player: LeaderboardValue) => <li key={player.playerName}>
-                            <span className="flex space-between">
-                                <div>{player.playerName}</div>
-                                <div>{player.score}</div>
-                            </span>
-                        </li>)}
-                        <span>...</span> 
-                        <li key={playerName} value={playerRank} style={{ fontWeight: 'bold' }}>
-                            <span className="flex space-between">
-                                <div>{playerName}</div>
-                                <div>{playerScore}</div>
-                            </span>
+        <div className={styles.card}>
+            <header className={styles.header}>
+                <EmojiEventsIcon />
+                <span>Leaderboard</span>
+            </header>
+            <ol className={styles.list}>
+                {rows.map((row) => {
+                    if ('kind' in row) {
+                        return <li key={row.key} className={styles.ellipsis}>...</li>;
+                    }
+                    return (
+                        <li key={row.player.playerName} className={`${styles.row} ${row.isSelf ? styles.self : ''}`}>
+                            <span className={styles.rank}>{row.rank}.</span>
+                            <span className={styles.name}>{row.player.playerName}</span>
+                            <span className={styles.score}>{row.player.score}</span>
                         </li>
-                        {playerRank !== leaderboard.length &&
-                            // display the last player if this player is not in last place
-                            <>
-                            <span>...</span>
-                            <li key={leaderboard[leaderboard.length - 1].playerName} value={leaderboard.length}>
-                                <span className="flex space-between">
-                                    <div>{leaderboard[leaderboard.length - 1].playerName}</div>
-                                    <div>{leaderboard[leaderboard.length - 1].score}</div>
-                                </span>
-                            </li>
-                            </>
-                        }
-                    </>
-                }
+                    );
+                })}
             </ol>
-        </Card>
+        </div>
     );
 };
 

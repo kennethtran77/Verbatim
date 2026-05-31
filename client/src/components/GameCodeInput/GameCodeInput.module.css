@@ -1,0 +1,40 @@
+.group {
+    display: inline-flex;
+    gap: 12px;
+    justify-content: center;
+}
+
+.box {
+    width: 64px;
+    height: 80px;
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--main-colour);
+    font-family: 'Inter', serif;
+    text-transform: uppercase;
+    background-color: white;
+    border: 1.5px solid rgba(206, 130, 219, 0.3);
+    border-radius: 12px;
+    outline: none;
+    transition: 200ms;
+    caret-color: var(--main-colour);
+}
+
+.box:hover {
+    border-color: var(--main-colour);
+}
+
+.box:focus {
+    border-color: var(--main-colour);
+    box-shadow: 0 0 0 3px rgba(206, 130, 219, 0.18);
+}
+
+@media (max-width: 480px) {
+    .box {
+        width: 52px;
+        height: 64px;
+        font-size: 28px;
+    }
+}

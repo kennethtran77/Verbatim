@@ -15,61 +15,6 @@ body {
     margin: 0;
 }
 
-.center-flex {
-    display: flex;
-    justify-content: center;
-}
-
-.left-flex {
-    display: flex;
-    justify-content: flex-start;
-}
-
-.right-flex {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.right-flex {
-    display: flex;
-    justify-content: flex-end;
-}
-
-.space-between {
-    display: flex;
-    justify-content: space-between;
-}
-
-.v-margin {
-    margin-top: 10px;
-    margin-bottom: 10px;
-}
-
-.gap {
-    gap: 5px;
-}
-
-.flex {
-    display: flex;
-}
-
-.flex-wrap {
-    flex-wrap: wrap;
-}
-
-.align-items-center {
-    align-items: center;
-}
-
-.inline-block {
-    display: inline-block;
-}
-
-.flex-column {
-    display: flex;
-    flex-direction: column;
-}
-
-.flex-1 {
-    flex: 1;
+.uppercase {
+    text-transform: uppercase;
 }

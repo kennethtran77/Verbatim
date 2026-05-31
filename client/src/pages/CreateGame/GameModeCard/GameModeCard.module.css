@@ -1,0 +1,75 @@
+.card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1.5px solid rgba(206, 130, 219, 0.3);
+    border-radius: 12px;
+    background-color: white;
+    cursor: pointer;
+    transition: 200ms;
+    text-align: left;
+    font-family: 'Inter', serif;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.card:hover:not(.selected) {
+    border-color: var(--main-colour);
+    background-color: rgba(206, 130, 219, 0.04);
+}
+
+.selected {
+    background-color: rgba(206, 130, 219, 0.12);
+    border-color: var(--main-colour);
+}
+
+.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background-color: rgba(206, 130, 219, 0.18);
+    color: var(--main-colour);
+    flex-shrink: 0;
+    transition: 200ms;
+}
+
+.selected .icon {
+    background-color: var(--main-colour);
+    color: white;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a1a1a;
+}
+
+.description {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.4;
+}
+
+.checkMark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--main-colour);
+    color: white;
+    flex-shrink: 0;
+}

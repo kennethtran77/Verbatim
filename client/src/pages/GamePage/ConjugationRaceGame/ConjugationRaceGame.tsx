@@ -1,18 +1,28 @@
-import PageTitle from "../../../components/PageTitle/PageTitle";
+import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
+
 import VideogameAssetIcon from '@mui/icons-material/VideogameAsset';
-import VerbCard from "./VerbCard";
-import LeaderboardCard from "../../../components/LeaderboardCard/LeaderboardCard";
-import { Player } from "@verbatim/shared/player";
-import { ChangeEvent, useCallback, useEffect, useState } from "react";
-import { ConjugationRaceIO } from "../../../api/conjugation_race";
+import SettingsIcon from '@mui/icons-material/Settings';
+import TimerIcon from '@mui/icons-material/Timer';
+
+import Page from "../../../components/Page/Page";
+import TopBar from "../../../components/TopBar/TopBar";
+import TopBarBadge from "../../../components/TopBarBadge/TopBarBadge";
 import StatsCard from "../../../components/StatsCard/StatsCard";
-import { LeaderboardValue, Verb } from "@verbatim/shared/conjugation_race";
+import LeaderboardCard from "../../../components/LeaderboardCard/LeaderboardCard";
+import ProgressBar from "../../../components/ProgressBar/ProgressBar";
+import Stack from "../../../components/Stack/Stack";
+import Sidebar from "../../../components/Sidebar/Sidebar";
 import LoadingPage from "../../LoadingPage/LoadingPage";
-import { Duration, GameState } from "@verbatim/shared/game";
 import GameEndPage from "../GameEndPage";
+import VerbCard from "./VerbCard";
+
+import { Player } from "@verbatim/shared/player";
+import { ConjugationRaceIO } from "../../../api/conjugation_race";
+import { LeaderboardValue, Verb } from "@verbatim/shared/conjugation_race";
+import { Duration, GameSettings, GameState } from "@verbatim/shared/game";
 import Response from "@verbatim/shared/response";
 
-import TimerIcon from '@mui/icons-material/Timer';
+import styles from './ConjugationRaceGame.module.css';
 
 export type ConjugationRaceGameProps = {
     playerId: string;
@@ -20,116 +30,121 @@ export type ConjugationRaceGameProps = {
     io: ConjugationRaceIO;
     gameState: GameState;
     gameCounter: number;
+    gameSettings: GameSettings;
+    firstVerb?: Verb;
 };
 
-const ConjugationRaceGame = ({ playerId, players, io, gameState, gameCounter }: ConjugationRaceGameProps) => {
-    const [leaderboard, setLeaderboard] = useState<LeaderboardValue[]>(players.map((player: Player) => ({ playerName: player.username, score: 0 })));
+const formatClock = (d: Duration) =>
+    `${d.minutes}:${d.seconds < 10 ? '0' : ''}${d.seconds}`;
+
+const ConjugationRaceGame = ({ playerId, players, io, gameState, gameCounter, gameSettings, firstVerb }: ConjugationRaceGameProps) => {
+    const [leaderboard, setLeaderboard] = useState<LeaderboardValue[]>(
+        players.map((player: Player) => ({ playerName: player.username, score: 0 }))
+    );
     const [verbsSeen, setVerbsSeen] = useState(1);
     const [verbsCorrect, setVerbsCorrect] = useState(0);
     const [verbsIncorrect, setVerbsIncorrect] = useState(0);
-    const [currentVerb, setCurrentVerb] = useState<Verb>();
+    const [currentVerb, setCurrentVerb] = useState<Verb | undefined>(firstVerb);
 
     const [inputValue, setInputValue] = useState('');
     const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => setInputValue(e.target.value), []);
 
     const [timeLeft, setTimeLeft] = useState<Duration>({ minutes: 0, seconds: 0 });
+    const totalDurationRef = useRef<number>(0);
 
     const [responseIndicator, setResponseIndicator] = useState<'correct' | 'incorrect' | ''>('');
-    const [responseIndicatorTimeout, setResponseIndicatorTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
+    const responseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [correctAnswer, setCorrectAnswer] = useState<string>('');
 
-    // listen to game state changes
     useEffect(() => {
         if (io) {
-            io.onGameStart((firstVerb: Verb) => setCurrentVerb(firstVerb));
             io.onLeaderboardChange((newLeaderboard: LeaderboardValue[]) => setLeaderboard(newLeaderboard));
             io.onVerbsSeenChange((newVerbsSeen: number) => setVerbsSeen(newVerbsSeen));
             io.onVerbsCorrectChange((newVerbsCorrect: number) => setVerbsCorrect(newVerbsCorrect));
-            io.onVerbsIncorrectChange((correctAnswer: string, newVerbsIncorrect: number) => {
-                setCorrectAnswer(correctAnswer);
+            io.onVerbsIncorrectChange((answer: string, newVerbsIncorrect: number) => {
+                setCorrectAnswer(answer);
                 setVerbsIncorrect(newVerbsIncorrect);
             });
         }
-
-        return () => {
-            if (io) {
-                io.unlisten();
-            }
-        }
     }, [io]);
 
-    // handle response indicators
     useEffect(() => {
-        if (correctAnswer) {
-            handleResponseIndicator('incorrect');
-            setCorrectAnswer(correctAnswer);
-        }
-    }, [correctAnswer]);
+        if (firstVerb) setCurrentVerb(firstVerb);
+    }, [firstVerb]);
+
+    // Flash response indicator and clear after 2s
+    const flashIndicator = useCallback((indicator: 'correct' | 'incorrect') => {
+        if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
+        setResponseIndicator(indicator);
+        responseTimeoutRef.current = setTimeout(() => {
+            setResponseIndicator('');
+            setCorrectAnswer('');
+        }, 2000);
+    }, []);
 
     useEffect(() => {
-        if (verbsCorrect) {
-            handleResponseIndicator('correct');
-        }
-    }, [verbsCorrect]);
+        if (correctAnswer) flashIndicator('incorrect');
+    }, [correctAnswer, flashIndicator]);
 
-    // refresh timer
     useEffect(() => {
+        if (verbsCorrect) flashIndicator('correct');
+    }, [verbsCorrect, flashIndicator]);
+
+    // Track total duration as the max counter value we've seen so far
+    useEffect(() => {
+        if (gameCounter > totalDurationRef.current) {
+            totalDurationRef.current = gameCounter;
+        }
         const minutes = Math.floor(gameCounter / 60);
         const seconds = gameCounter - minutes * 60;
-
         setTimeLeft({ minutes, seconds });
     }, [gameCounter]);
 
-    const handleResponseIndicator = (responseIndicator: '' | 'correct' | 'incorrect') => {
-        // clear the old timeout if it exists
-        if (responseIndicatorTimeout) {
-            clearTimeout(responseIndicatorTimeout);
-            setResponseIndicatorTimeout(null);
-        }
-
-        // set a new timeout
-        setResponseIndicatorTimeout(setTimeout(() => {
-            setResponseIndicator('');
-            setCorrectAnswer('');
-        }, 2000));
-
-        // set the current indicator
-        setResponseIndicator(responseIndicator);
-    };
-
-    if (!io || !currentVerb)
-        return <LoadingPage />;
+    if (!io || !currentVerb) return <LoadingPage />;
 
     const playerName = (players.find((player: Player) => player.id === playerId) as Player).username;
 
     if (gameState === 'ending') {
-        return <GameEndPage
-            leaderboard={leaderboard}
-            playerName={playerName}
-        />
+        return (
+            <GameEndPage
+                leaderboard={leaderboard}
+                playerName={playerName}
+                gameSettings={gameSettings}
+                playerCount={players.length}
+            />
+        );
     }
 
     const handleSubmit = (value: string) => {
         io.emitSubmitAnswer(value).then((submitRes: Response<Verb>) => {
-            if (!submitRes.data) {
-                return;
-            }
-    
-            const nextVerb: Verb = submitRes.data;
-            setCurrentVerb(nextVerb);
+            if (!submitRes.data) return;
+            setCurrentVerb(submitRes.data);
         });
-
         setInputValue('');
     };
 
+    const totalDuration = Math.max(1, totalDurationRef.current);
+    const elapsed = Math.max(0, totalDuration - gameCounter);
+
     return (
-        <>
-            <PageTitle icon={<VideogameAssetIcon />} title="Conjugation Race" />
-            <div className="center-flex align-items-center gap">
-                <TimerIcon />
-                {`${timeLeft.minutes}:${timeLeft.seconds < 10 ? '0' : ''}${timeLeft.seconds}`}
-            </div>
-            <div className="center-flex align-items-center gap">
+        <Page>
+            <TopBar
+                center={
+                    <div className={styles.timerPill}>
+                        <TimerIcon fontSize="small" />
+                        <span>{formatClock(timeLeft)}</span>
+                    </div>
+                }
+                right={
+                    <TopBarBadge
+                        icon={<VideogameAssetIcon fontSize="small" />}
+                        label="Conjugation Race"
+                        trailing={<SettingsIcon fontSize="small" />}
+                    />
+                }
+            />
+
+            <Sidebar sideWidth="280px" contentMin="60%" gap={24} className={styles.gridSpacing}>
                 <VerbCard
                     verb={currentVerb}
                     value={inputValue}
@@ -138,25 +153,27 @@ const ConjugationRaceGame = ({ playerId, players, io, gameState, gameCounter }: 
                     handleSkip={() => handleSubmit('')}
                     correctAnswer={correctAnswer}
                 />
-                <div className="flex-column align-items-center gap">
-                    <span>
-                        <StatsCard
-                            seen={verbsSeen}
-                            correct={verbsCorrect}
-                            incorrect={verbsIncorrect}
-                            highlightCorrect={responseIndicator === 'correct'}
-                            highlightIncorrect={responseIndicator === 'incorrect'}
-                        />
-                    </span>
-                    <span>
-                        <LeaderboardCard
-                            leaderboard={leaderboard}
-                            playerName={playerName}
-                        />
-                    </span>
+
+                <Stack gap={16}>
+                    <StatsCard
+                        seen={verbsSeen}
+                        correct={verbsCorrect}
+                        incorrect={verbsIncorrect}
+                        highlightCorrect={responseIndicator === 'correct'}
+                        highlightIncorrect={responseIndicator === 'incorrect'}
+                    />
+                    <LeaderboardCard leaderboard={leaderboard} playerName={playerName} />
+                </Stack>
+            </Sidebar>
+
+            <div className={styles.progressRow}>
+                <span className={styles.progressLabel}>Progress</span>
+                <div className={styles.progressBarWrap}>
+                    <ProgressBar value={elapsed} max={totalDuration} />
                 </div>
+                <span className={styles.progressCount}>{verbsSeen} {verbsSeen === 1 ? 'verb' : 'verbs'}</span>
             </div>
-        </>
+        </Page>
     );
 };
 

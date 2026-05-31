@@ -8,7 +8,10 @@ export type BackgroundProps = {
 const Background = ({ children }: BackgroundProps) => {
     return (
         <div id={styles.background}>
-            {children}
+            <div className={styles.decorations} aria-hidden="true" />
+            <div className={styles.content}>
+                {children}
+            </div>
         </div>
     );
 };

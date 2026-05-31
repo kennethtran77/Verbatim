@@ -1,25 +1,24 @@
-import { CSSProperties, ReactNode } from "react";
-
+import { ReactNode } from 'react';
 import styles from './Card.module.css';
 
-export type CardProps = {
-    cardStyle?: CSSProperties;
-    bodyStyle?: CSSProperties;
-    icon?: ReactNode;
-    header?: ReactNode;
-    body?: ReactNode;
-    headerAlign?: 'left' | 'center' | 'right';
-    children?: ReactNode;
-}
+type CardElement = 'div' | 'section' | 'aside' | 'article';
 
-const Card = ({ cardStyle = {}, bodyStyle = {}, icon, header, headerAlign = 'left', children }: CardProps) => {
+type CardProps = {
+    as?: CardElement;
+    children: ReactNode;
+    className?: string;
+    padding?: string | number;
+};
+
+const Card = ({ as: Tag = 'div', children, className, padding }: CardProps) => {
+    const resolvedPadding = typeof padding === 'number' ? `${padding}px` : padding;
+    const style = resolvedPadding ? { padding: resolvedPadding } : undefined;
+    const composedClassName = className ? `${styles.card} ${className}` : styles.card;
+
     return (
-        <div className={styles.card} style={cardStyle}>
-            <span className={`${headerAlign}-flex align-items-center gap ${styles.header}`}>{icon} {header}</span>
-            <div className={styles.body} style={bodyStyle}>
-                {children}
-            </div>
-        </div>
+        <Tag className={composedClassName} style={style}>
+            {children}
+        </Tag>
     );
 };
 

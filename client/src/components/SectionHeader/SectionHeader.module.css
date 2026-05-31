@@ -1,0 +1,24 @@
+.header {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.iconCircle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: rgba(206, 130, 219, 0.18);
+    color: var(--main-colour);
+}
+
+.title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--main-colour);
+    text-transform: uppercase;
+}

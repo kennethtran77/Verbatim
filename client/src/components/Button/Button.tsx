@@ -13,16 +13,20 @@ type ButtonProps = {
     onClick?: MouseEventHandler<HTMLElement>;
     link?: string;
     tooltip?: string;
-    type?: 'yellow' | 'purple' | 'white' | 'clear';
+    type?: 'yellow' | 'purple' | 'white' | 'purple-outline' | 'clear';
     disabled?: boolean;
     stopPropogation?: boolean;
     align?: 'left' | 'center' | 'right';
 };
 
+const ALIGN_CLASS = { left: styles.alignLeft, center: styles.alignCenter, right: styles.alignRight } as const;
+
 const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link, tooltip, disabled = false, type = 'clear', stopPropogation = false, align = 'left' }: ButtonProps) => {
+    const buttonClass = `${styles.button} ${styles[type]} ${disabled && styles.disabled} ${styles[className]} ${ALIGN_CLASS[align]}`;
+
     return link ? (
         <Link
-            className={`${styles.button} ${styles[type]} ${disabled && styles.disabled} ${styles[className]}`}
+            className={buttonClass}
             id={styles[id]}
             to={link}
             style={style}
@@ -34,12 +38,12 @@ const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link
             }}
             title={tooltip}
         >
-            <span className={`${align}-flex align-items-center`}><>{icon} {text}</></span>
+            {icon} {text}
         </Link>
     )
     : (
         <span
-            className={`${styles.button} ${styles[type]} ${disabled && styles.disabled} ${styles[className]} ${align}-flex align-items-center`}
+            className={buttonClass}
             id={styles[id]}
             style={style}
             role="button"
@@ -48,14 +52,14 @@ const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link
                 if (stopPropogation) {
                     e.stopPropagation();
                 }
-                
+
                 if (!disabled && onClick) {
                     onClick(e);
                 }
             }}
             title={tooltip}
         >
-            <>{icon} {text}</>
+            {icon} {text}
         </span>
     );
 };

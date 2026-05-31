@@ -4,22 +4,31 @@
     text-decoration: none;
     box-sizing: border-box;
     border: 2px solid transparent;
-    border-radius: 5px;
+    border-radius: 15px;
     padding: 10px 20px;
     transition: 200ms;
     cursor: pointer;
     display: inline-flex;
+    align-items: center;
+}
+
+.alignLeft { justify-content: flex-start; }
+.alignCenter { justify-content: center; }
+.alignRight { justify-content: flex-end; }
+
+.purple-outline {
+    border-color: var(--main-colour);
 }
 
 .purple {
     background-color: var(--main-colour);
 }
 
-.purple:hover {
+.purple:hover, .purple-outline:hover {
     background-color: var(--main-colour-alt);
 }
 
-.purple:active {
+.purple:active, .purple-outline:active {
     background-color: var(--main-colour-alt2);
 }
 

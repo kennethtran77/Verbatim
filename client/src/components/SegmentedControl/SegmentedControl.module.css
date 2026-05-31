@@ -1,0 +1,32 @@
+.group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.segment {
+    padding: 10px 18px;
+    border: 1px solid var(--secondary-colour);
+    border-radius: 8px;
+    background-color: white;
+    color: black;
+    font-size: 14px;
+    font-family: 'Inter', serif;
+    cursor: pointer;
+    transition: 200ms;
+}
+
+.segment:hover:not(.selected) {
+    border-color: var(--main-colour);
+    color: var(--main-colour);
+}
+
+.selected {
+    background-color: var(--main-colour);
+    border-color: var(--main-colour);
+    color: white;
+}
+
+.selected:hover {
+    background-color: var(--main-colour-alt);
+}
