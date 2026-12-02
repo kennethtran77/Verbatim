@@ -7,7 +7,7 @@ import { Player } from "../models/player";
 import { PlayerFactory } from "./player_factory";
 import { Logger } from "../../../ports/logger";
 
-/** Coordinates the lifecycle of live games and players (creation, conversion, removal, countdowns). */
+/** Coordinates the lifecycle of live games and players (creation, conversion, removal, timers). */
 export interface LiveGameService {
     /** Removes a player from the game (entity) and the live repository. */
     removePlayer: (playerId: string) => Response;
@@ -19,24 +19,51 @@ export interface LiveGameService {
     createPlayer: (playerId: string, game: Game, username: string, mode: GameMode | 'lobby') => Response<Player>;
     /** Converts a player to the subclass corresponding with the gamemode */
     convertPlayer: (player: Player, gameMode: GameMode) => Response<Player>;
-    /** Begins the pre-start countdown that transitions the game to 'active' */
-    startGameCountdown: (game: Game, logger?: Logger) => void;
-    /** Cancels the pre-start countdown and resets the game to 'waiting' */
-    stopGameCountdown: (game: Game, logger?: Logger) => void;
+    /** Begins the pre-start countdown; does nothing unless the game is waiting. */
+    startGameCountdown: (game: Game) => void;
+    /** Cancels the pre-start countdown; does nothing unless the game is starting. */
+    stopGameCountdown: (game: Game) => void;
+    /** Ends an active round and saves it; does nothing unless the game is active. */
+    endGame: (game: Game) => void;
 }
+
+/** Saves a finished game to history. */
+export type SaveFinishedGame = (game: Game) => Promise<void>;
 
 /** How long a created game may wait for its first player before it is discarded. */
 export const UNJOINED_GAME_TTL_MS = 10 * 60_000;
+export const COUNTDOWN_SECONDS = 5;
 
 const createLiveGameService = (
     liveRepository: LiveGameRepository,
     gameFactory: GameFactory,
     playerFactory: PlayerFactory,
+    saveFinishedGame: SaveFinishedGame,
+    logger: Logger,
     unjoinedGameTtlMs = UNJOINED_GAME_TTL_MS,
 ): LiveGameService => {
-    const initialStartCounter = 5;
+    /** At most one running timer per game: the countdown or the round clock. */
+    const timers = new Map<Game, ReturnType<typeof setInterval>>();
 
-    return {
+    const stopTimer = (game: Game) => {
+        clearInterval(timers.get(game));
+        timers.delete(game);
+    };
+
+    /** Ticks the game counter down once per second, then calls onDone. */
+    const runTimer = (game: Game, onDone: () => void) => {
+        stopTimer(game);
+        timers.set(game, setInterval(() => {
+            if (game.counter <= 1) {
+                stopTimer(game);
+                onDone();
+                return;
+            }
+            game.setCounter(game.counter - 1);
+        }, 1000));
+    };
+
+    const service: LiveGameService = {
         removePlayer(playerId) {
             const playerRes = liveRepository.getPlayer(playerId);
             const player = playerRes.data;
@@ -54,6 +81,7 @@ const createLiveGameService = (
             if (!getGameRes.data) return getGameRes;
 
             const game = getGameRes.data;
+            stopTimer(game);
 
             game.players.forEach(player => {
                 liveRepository.removePlayer(player.id);
@@ -72,7 +100,7 @@ const createLiveGameService = (
                 // Games that empty out are removed on quit; this covers games nobody ever joins.
                 setTimeout(() => {
                     if (game.players.size === 0 && liveRepository.getGame(game.code).data === game) {
-                        this.removeGame(game.code);
+                        service.removeGame(game.code);
                     }
                 }, unjoinedGameTtlMs).unref?.();
             }
@@ -103,50 +131,48 @@ const createLiveGameService = (
             }
             const game = gameRes.data;
             game.players.delete(player);
-            game.players.add(newPlayerRes.data);
+            game.players.add(newPlayer);
             return newPlayerRes;
         },
 
-        startGameCountdown(game, logger) {
-            logger?.info(`Game ${game.code} starting`);
+        startGameCountdown(game) {
+            if (!game.beginCountdown(COUNTDOWN_SECONDS)) return;
+            logger.info(`Game ${game.code} starting`);
 
-            game.setCounter(initialStartCounter);
-            game.setState('starting');
+            runTimer(game, () => {
+                // Convert lobby players into game-mode-specific players
+                const convertedPlayers: Player[] = [];
+                Array.from(game.players).forEach(player => {
+                    const convertedRes = service.convertPlayer(player, game.settings.mode as GameMode);
+                    if (convertedRes.data) {
+                        convertedPlayers.push(convertedRes.data);
+                    }
+                });
 
-            const timer: NodeJS.Timeout = setInterval(() => {
-                if (game.state !== 'starting') {
-                    clearInterval(timer);
-                    return;
+                if (game.start(convertedPlayers)) {
+                    runTimer(game, () => service.endGame(game));
                 }
-
-                if (game.counter === 1) {
-                    clearInterval(timer);
-                    game.setState('active');
-
-                    // Convert lobby players into game-mode-specific players
-                    const convertedPlayers: Player[] = [];
-                    Array.from(game.players).forEach(player => {
-                        const convertedRes = this.convertPlayer(player, game.settings.mode as GameMode);
-                        if (convertedRes.data) {
-                            convertedPlayers.push(convertedRes.data);
-                        }
-                    });
-
-                    game.onStart(convertedPlayers);
-                    return;
-                }
-
-                game.setCounter(game.counter - 1);
-            }, 1000);
+            });
         },
 
-        stopGameCountdown(game, logger) {
-            logger?.info(`Game ${game.code} stopping`);
+        stopGameCountdown(game) {
+            if (!game.cancelCountdown(COUNTDOWN_SECONDS)) return;
+            stopTimer(game);
+            logger.info(`Game ${game.code} countdown cancelled`);
+        },
 
-            game.setState('waiting');
-            game.setCounter(initialStartCounter);
+        endGame(game) {
+            if (!game.finish()) return;
+            stopTimer(game);
+            logger.info(`Game ${game.code} ended`);
+            // A rejected save must not crash the process; it loses only this game's history.
+            Promise.resolve()
+                .then(() => saveFinishedGame(game))
+                .catch(err => logger.error(`Failed to save game ${game.code}:`, err));
         },
     };
+
+    return service;
 };
 
 export default createLiveGameService;

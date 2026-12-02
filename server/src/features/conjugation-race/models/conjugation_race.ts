@@ -5,7 +5,6 @@ import { ConjugationRacePlayer } from "./player";
 import { LeaderboardValue, Verb, VerbResponse } from "@verbatim/shared/conjugation_race";
 import { EventEmitterService } from "../../../ports/event_emitter";
 import { VerbService } from "../services/verb_service";
-import { ConjugationRaceRepository } from "../ports/repository";
 
 export { LeaderboardValue, Verb, VerbResponse, Subject } from "@verbatim/shared/conjugation_race";
 
@@ -17,7 +16,6 @@ export class ConjugationRaceGame extends Game {
     constructor(
         eventEmitter: EventEmitterService,
         private verbService: VerbService,
-        private repository: ConjugationRaceRepository,
         code: string,
         settings: GameSettings,
     ) {
@@ -25,8 +23,7 @@ export class ConjugationRaceGame extends Game {
         this.verbList = verbService.generateUniqueVerbs(100, settings.tenses);
     }
 
-    onStart(convertedPlayers: Player[]) {
-        super.onStart(convertedPlayers);
+    protected onStart(convertedPlayers: Player[]) {
         this.leaderboard = convertedPlayers as ConjugationRacePlayer[];
         this.eventEmitter.emit('game:conjugationRace:gameStart', this.code, this.verbList[0]);
     }
@@ -44,12 +41,6 @@ export class ConjugationRaceGame extends Game {
             };
         }
         return data;
-    }
-
-    onEnd() {
-        super.onEnd();
-        // An unhandled rejection would crash the process; a failed save loses only this game's history.
-        this.repository.saveGameData(this).catch(err => console.error(`Failed to save game ${this.code}:`, err));
     }
 
     /** Append additional verbs to the game's verb list. */

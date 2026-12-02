@@ -6,12 +6,12 @@ import { ConjugationRacePlayer } from '../../../src/features/conjugation-race/mo
 describe('game snapshots across round transitions', () => {
     afterEach(() => vi.useRealTimers());
 
-    it('retains converted players and can resume an active or completed round after the real countdown', () => {
+    it('retains converted players and can resume an active or completed round after the real countdown', async () => {
         vi.useFakeTimers();
         const saveGameData = vi.fn().mockResolvedValue(undefined);
         const context = createGameContext('prod', { emit: vi.fn() }, {
             liveGameRepository: createMemLiveGameRepository(),
-            gameRepository: { saveGameData: vi.fn(), getGameData: vi.fn() },
+            gameRepository: { saveGameData: vi.fn().mockResolvedValue(undefined), getGameData: vi.fn() },
             conjugationRaceRepository: { saveGameData, getGameHistory: vi.fn(), getPlayerVerbResponses: vi.fn() },
         });
         const game = context.liveGameService.createGame('conjugation-race', { minutes: 0, seconds: 30 }, [{ value: 'PRESENT', display: 'Present' }], 4).data!;
@@ -28,7 +28,7 @@ describe('game snapshots across round transitions', () => {
         expect(active.initialPlayers).toHaveLength(2);
         expect(active.conjugationRace).toMatchObject({ verbsSeen: 1, verbsCorrect: 0, verbsIncorrect: 0 });
         expect(active.conjugationRace!.currentVerb).toBeDefined();
-        vi.advanceTimersByTime(30_000);
+        await vi.advanceTimersByTimeAsync(30_000);
         expect(game.getConnectionData(first.id).state).toBe('ending');
         expect(game.getConnectionData(first.id).conjugationRace!.leaderboard).toHaveLength(2);
         expect(saveGameData).toHaveBeenCalledExactlyOnceWith(game);

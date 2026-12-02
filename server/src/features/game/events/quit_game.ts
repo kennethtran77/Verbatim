@@ -32,21 +32,20 @@ const createQuitGameEvent = (
 
         logger.info(`player ${player.username}, ${player.id} left game ${game.code}`);
 
-        // stop countdown if game is starting and we no longer have enough players
         if (game.state === 'starting' && game.players.size < 2) {
-            logger.info(`game ${game.code} stopped; not enough players`);
+            // Not enough players left to start
             liveGameService.stopGameCountdown(game);
+        } else if (game.state === 'waiting' && game.allPlayersReady()) {
+            // The player who left may have been the only one not ready
+            liveGameService.startGameCountdown(game);
+        } else if (game.state === 'active' && game.players.size < 2) {
+            // A race needs an opponent; end and save the round before any cleanup
+            liveGameService.endGame(game);
         }
 
-        // remove game if completely empty
         if (!game.players.size) {
             liveGameService.removeGame(game.code);
             logger.info(`destroying game ${game.code}`);
-        }
-
-        // end the game if active and only one player left
-        if (game.state === 'active' && game.players.size === 1) {
-            game.setState('ending');
         }
 
         return {

@@ -14,7 +14,7 @@ describe('PostgresConjugationRaceRepository', () => {
     const repo = createPostgresConjugationRaceRepository(pool);
 
     const buildGame = (code: string) => {
-        const game = new ConjugationRaceGame(noopEmitter, verbService, repo, code, {
+        const game = new ConjugationRaceGame(noopEmitter, verbService, code, {
             mode: 'conjugation-race',
             tenses: [{ display: 'Indicatif Présent', value: 'PRESENT' }],
             duration: { minutes: 1, seconds: 0 },

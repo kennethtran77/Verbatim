@@ -13,6 +13,8 @@ const setup = () => {
             success: true, message: '', data: new Game({ emit: vi.fn() }, `GAME${next++}`, { mode, duration, tenses, maxPlayers }),
         }),
         (id, gameCode, username) => ({ success: true, message: '', data: new LobbyPlayer(id, gameCode, username) }),
+        vi.fn().mockResolvedValue(undefined),
+        { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
     );
     const create = () => service.createGame('conjugation-race', { minutes: 1, seconds: 0 }, [], 4).data!;
     return { repository, service, create };

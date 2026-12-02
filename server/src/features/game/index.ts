@@ -8,7 +8,8 @@ import { createConjugationRacePlayerFactory } from '../conjugation-race/services
 import createVerbService from '../conjugation-race/services/verb_service';
 import createGameCodeGenerator, { GameCodeGeneratorService } from './services/code_generator';
 import createGameFactory from './services/game_factory';
-import createLiveGameService, { LiveGameService } from './services/live_game_service';
+import createLiveGameService, { LiveGameService, SaveFinishedGame } from './services/live_game_service';
+import { ConjugationRaceGame } from '../conjugation-race/models/conjugation_race';
 import { LiveGameRepository } from './services/live_repository';
 import { createLobbyPlayerFactory } from './services/lobby_player_factory';
 import createUsernameGenerator, { UsernameGeneratorService } from './services/name_generator';
@@ -67,6 +68,10 @@ export const createGameContext = (
 ): GameContext => {
     const liveRepository: LiveGameRepository = repositories.liveGameRepository;
     const conjugationRaceRepository: ConjugationRaceRepository = repositories.conjugationRaceRepository;
+    const logger = createConsoleLogger(env);
+    const saveFinishedGame: SaveFinishedGame = game => game instanceof ConjugationRaceGame
+        ? conjugationRaceRepository.saveGameData(game)
+        : repositories.gameRepository.saveGameData(game);
     const liveGameService: LiveGameService = createLiveGameService(
         liveRepository,
         createGameFactory(
@@ -75,20 +80,21 @@ export const createGameContext = (
             createConjugationRaceGameFactory(
                 eventEmitter,
                 createVerbService(),
-                conjugationRaceRepository,
             ),
         ),
         createPlayerFactory(
             createLobbyPlayerFactory(),
             createConjugationRacePlayerFactory(),
         ),
+        saveFinishedGame,
+        logger,
     );
 
     return {
         liveGameService,
         liveRepository,
         tenseStore: createTenseStore(tenses),
-        logger: createConsoleLogger(env),
+        logger,
         generateGameCode: createGameCodeGenerator((gameCode: string) => Boolean(liveRepository.getGame(gameCode).data)),
         generateUsername: createUsernameGenerator(names),
         eventEmitter,

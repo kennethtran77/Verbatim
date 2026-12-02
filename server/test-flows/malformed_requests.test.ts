@@ -21,8 +21,8 @@ describe('malformed client requests', () => {
         const namespace = io.of('/api');
         const context = createGameContext('prod', createSocketIOEventEmitter(namespace), {
             liveGameRepository: createMemLiveGameRepository(),
-            gameRepository: { saveGameData: vi.fn(), getGameData: vi.fn() },
-            conjugationRaceRepository: { saveGameData: vi.fn(), getGameHistory: vi.fn(), getPlayerVerbResponses: vi.fn() },
+            gameRepository: { saveGameData: vi.fn().mockResolvedValue(undefined), getGameData: vi.fn() },
+            conjugationRaceRepository: { saveGameData: vi.fn().mockResolvedValue(undefined), getGameHistory: vi.fn(), getPlayerVerbResponses: vi.fn() },
         });
         namespace.on('connection', createSocketIOConnectionHandler(context, createPlayerSessionService(randomUUID)));
         await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));

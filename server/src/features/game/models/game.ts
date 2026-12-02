@@ -96,30 +96,46 @@ export class Game {
         this.eventEmitter.emit('game:destroy', this.code);
     }
 
-    /** Called when the game transitions from 'starting' to 'active'. */
-    onStart(_convertedPlayers: Player[]) {
+    /*
+     * Lifecycle transitions. Each is guarded by the current state and returns whether it applied,
+     * so a repeated or out-of-order request is a no-op instead of corrupting the game.
+     * LiveGameService owns the timers that drive these.
+     */
+
+    /** waiting → starting */
+    beginCountdown(seconds: number): boolean {
+        if (this.state !== 'waiting') return false;
+        this.setCounter(seconds);
+        this.setState('starting');
+        return true;
+    }
+
+    /** starting → waiting */
+    cancelCountdown(seconds: number): boolean {
+        if (this.state !== 'starting') return false;
+        this.setState('waiting');
+        this.setCounter(seconds);
+        return true;
+    }
+
+    /** starting → active, with players already converted to the gamemode */
+    start(convertedPlayers: Player[]): boolean {
+        if (this.state !== 'starting') return false;
         this.startTime = new Date();
+        this.setState('active');
         this.setCounter(this.settings.duration.minutes * 60 + this.settings.duration.seconds);
-
-        const timer: NodeJS.Timeout = setInterval(() => {
-            if (this.state !== 'active') {
-                clearInterval(timer);
-                return;
-            }
-
-            if (this.counter === 1) {
-                clearInterval(timer);
-                this.setState('ending');
-                this.onEnd();
-                return;
-            }
-
-            this.setCounter(this.counter - 1);
-        }, 1000);
+        this.onStart(convertedPlayers);
+        return true;
     }
 
-    /** Called when the game transitions to 'ending' */
-    onEnd() {
+    /** active → ending */
+    finish(): boolean {
+        if (this.state !== 'active') return false;
         this.endTime = new Date();
+        this.setState('ending');
+        return true;
     }
+
+    /** Gamemode hook, called once the game is active. */
+    protected onStart(_convertedPlayers: Player[]) {}
 }
