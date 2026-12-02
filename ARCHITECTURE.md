@@ -45,7 +45,7 @@ flowchart LR
 - **Live state:** held in one server process; completed results are saved to Postgres.
 - **History:** REST endpoints exist; the client history page is still a stub.
 - **Server design:** services use injected ports; adapters connect Socket.IO, Express and Postgres. Factories are assembled in [server/src/index.ts](server/src/index.ts).
-- **Game modes:** Conjugation Race extends the base game/player models with verbs, answers and scoring.
+- **Game modes:** each game holds its mode's logic (Conjugation Race: verbs, answers and scoring), registered by id at startup. The base game handles the lobby and lifecycle.
 
 ```mermaid
 stateDiagram-v2

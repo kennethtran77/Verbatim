@@ -3,6 +3,7 @@ import createPostgresGameRepository from '../../../src/features/game/adapters/po
 import { Game } from '../../../src/features/game/models/game';
 import { EventEmitterService } from '../../../src/ports/event_emitter';
 import { getTestPool } from '../../helpers/test_db';
+import { noGameMode } from '../../helpers/game_context';
 
 const noopEmitter: EventEmitterService = { emit: () => {} };
 
@@ -15,7 +16,7 @@ function buildGame(code: string): Game {
         ],
         duration: { minutes: 1, seconds: 30 },
         maxPlayers: 4,
-    });
+    }, noGameMode);
     game.state = 'ending';
     game.startTime = new Date('2026-01-01T00:00:00Z');
     game.endTime = new Date('2026-01-01T00:01:30Z');

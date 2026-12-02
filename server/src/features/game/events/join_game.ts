@@ -43,13 +43,7 @@ const createJoinGameEvent = (
 
         eventListener.subscribe(game.code);
 
-        const newPlayerRes: Response<Player> = liveGameService.createPlayer(playerId, game, generateUsername(), 'lobby');
-
-        if (!newPlayerRes.data) {
-            return { success: false, message: newPlayerRes.message };
-        }
-
-        const newPlayer: Player = newPlayerRes.data;
+        const newPlayer: Player = liveGameService.createPlayer(playerId, game, generateUsername());
 
         logger.info(`player ${newPlayer.username}, ${newPlayer.id} joined game ${game.code}`);
 

@@ -7,29 +7,29 @@ const createPostgresConjugationRaceRepository = (
     pool: Pool,
 ): ConjugationRaceRepository => {
     return {
-        async saveGameData(game) {
+        async saveGameData(game, race) {
             await withTransaction(pool, async client => {
                 await insertGameRows(client, game);
                 await client.query('INSERT INTO conjugation_race_game VALUES ($1);', [game.code]);
 
-                for (let index = 0; index < game.verbList.length; index++) {
-                    const verb: Verb = game.verbList[index];
+                for (let index = 0; index < race.verbList.length; index++) {
+                    const verb: Verb = race.verbList[index];
                     await client.query(
                         'INSERT INTO verb VALUES ($1, $2, $3, $4, $5, $6);',
                         [index + 1, verb.infinitive, verb.tense.value, verb.subject, verb.pronominal, game.code]
                     );
                 }
 
-                for (const player of game.leaderboard) {
+                for (const player of race.standings) {
                     await client.query(
                         'INSERT INTO conjugation_race_player VALUES ($1, $2, $3, $4);',
-                        [player.id, player.username, player.verbsSeen, game.code]
+                        [player.playerId, player.username, player.verbsSeen, game.code]
                     );
                     for (let index = 0; index < player.verbResponses.length; index++) {
                         const verbResponse = player.verbResponses[index];
                         await client.query(
                             'INSERT INTO verb_response VALUES ($1, $2, $3, $4, $5, $6, $7);',
-                            [player.id, game.code, index + 1, verbResponse.input, verbResponse.correctAnswer, verbResponse.isInputCorrect, verbResponse.answerTime]
+                            [player.playerId, game.code, index + 1, verbResponse.input, verbResponse.correctAnswer, verbResponse.isInputCorrect, verbResponse.answerTime]
                         );
                     }
                 }

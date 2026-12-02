@@ -1,8 +1,9 @@
-import { LobbyPlayer, Player, toPublicPlayer } from "./player";
+import { Player, toPublicPlayer } from "./player";
+import { GameModeFactory, GameModeLogic } from "./game_mode";
 import { Duration, GameConnectionData, GameSettings, GameState } from "@verbatim/shared/game";
 import { EventEmitterService } from "../../../ports/event_emitter";
 
-export { GameState, GameConnectionData, GameSettings, Duration, gameModes, GameMode } from "@verbatim/shared/game";
+export { GameState, GameConnectionData, GameSettings, Duration } from "@verbatim/shared/game";
 
 export class GameData {
     code: string;
@@ -19,21 +20,24 @@ export class Game {
     state: GameState = 'waiting';
     counter: number = 10;
     players: Set<Player> = new Set();
-    playersReady: number = 0;
     settings: GameSettings;
     startTime: Date;
     endTime: Date;
+    /** The rules and state of this game's mode. */
+    readonly modeLogic: GameModeLogic;
 
     constructor(
         protected eventEmitter: EventEmitterService,
         code: string,
         settings: GameSettings,
+        createModeLogic: GameModeFactory,
     ) {
         this.code = code;
         this.settings = settings;
+        this.modeLogic = createModeLogic(this);
     }
 
-    /** Snapshot public game state without exposing other players' answer histories. */
+    /** Snapshot public game state; the mode adds only what this player may see. */
     getConnectionData(playerId: string): GameConnectionData {
         return {
             state: this.state,
@@ -41,7 +45,12 @@ export class Game {
             playerId,
             settings: this.settings,
             initialPlayers: [...this.players].map(toPublicPlayer),
+            ...this.modeLogic.snapshot(playerId),
         };
+    }
+
+    getPlayer(playerId: string): Player | undefined {
+        return [...this.players].find(p => p.id === playerId);
     }
 
     /** Update game state and notify listeners */
@@ -64,12 +73,9 @@ export class Game {
 
     /** Remove a player from the game and notify other players. Returns the removed player, or null */
     removePlayer(playerId: string): Player | null {
-        const player = [...this.players].find(p => p.id === playerId);
+        const player = this.getPlayer(playerId);
         if (!player) return null;
 
-        if (player instanceof LobbyPlayer && player.ready) {
-            this.playersReady -= 1;
-        }
         this.players.delete(player);
         this.eventEmitter.emit('game:playerQuit', this.code, toPublicPlayer(player));
         return player;
@@ -77,18 +83,17 @@ export class Game {
 
     /** Mark a lobby player as ready and notify listeners. Returns true if state changed */
     markPlayerReady(playerId: string): boolean {
-        const player = [...this.players].find(p => p.id === playerId);
-        if (!(player instanceof LobbyPlayer) || player.ready) return false;
+        const player = this.getPlayer(playerId);
+        if (this.state !== 'waiting' || !player || player.ready) return false;
 
         player.ready = true;
-        this.playersReady += 1;
         this.eventEmitter.emit('game:playerReadyChange', this.code, { playerId, newReadyState: true });
         return true;
     }
 
     /** True when there are at least 2 players and all are ready */
     allPlayersReady(): boolean {
-        return this.players.size > 1 && this.playersReady === this.players.size;
+        return this.players.size > 1 && [...this.players].every(player => player.ready);
     }
 
     /** Notify listeners that this game is being destroyed. */
@@ -118,13 +123,13 @@ export class Game {
         return true;
     }
 
-    /** starting → active, with players already converted to the gamemode */
-    start(convertedPlayers: Player[]): boolean {
+    /** starting → active */
+    start(): boolean {
         if (this.state !== 'starting') return false;
         this.startTime = new Date();
         this.setState('active');
         this.setCounter(this.settings.duration.minutes * 60 + this.settings.duration.seconds);
-        this.onStart(convertedPlayers);
+        this.modeLogic.start([...this.players]);
         return true;
     }
 
@@ -135,7 +140,4 @@ export class Game {
         this.setState('ending');
         return true;
     }
-
-    /** Gamemode hook, called once the game is active. */
-    protected onStart(_convertedPlayers: Player[]) {}
 }

@@ -1,103 +1,128 @@
 import { Game } from "../../game/models/game";
-import { GameConnectionData, GameSettings } from "@verbatim/shared/game";
+import { GameModeLogic } from "../../game/models/game_mode";
 import { Player } from "../../game/models/player";
-import { ConjugationRacePlayer } from "./player";
+import { AnswerResult } from "@verbatim/shared/conjugation_race";
 import { LeaderboardValue, Verb, VerbResponse } from "@verbatim/shared/conjugation_race";
 import { EventEmitterService } from "../../../ports/event_emitter";
 import { VerbService } from "../services/verb_service";
+import { ConjugationRaceRepository } from "../ports/repository";
 
 export { LeaderboardValue, Verb, VerbResponse, Subject } from "@verbatim/shared/conjugation_race";
 
-export class ConjugationRaceGame extends Game {
-    /** A list of players sorted by verbs most correctly answered. */
-    leaderboard: ConjugationRacePlayer[] = [];
+/** One player's progress through the race. */
+export interface RaceProgress {
+    playerId: string;
+    username: string;
+    verbsSeen: number;
+    verbsCorrect: number;
+    verbsIncorrect: number;
+    verbResponses: VerbResponse[];
+}
+
+/** Conjugation Race rules: every player works through the same verb list; most correct wins. */
+export class ConjugationRace implements GameModeLogic {
     verbList: Verb[];
+    /** Progress for everyone who started, sorted by verbs correct. Players who leave keep their place. */
+    standings: RaceProgress[] = [];
 
     constructor(
-        eventEmitter: EventEmitterService,
+        private game: Game,
+        private eventEmitter: EventEmitterService,
         private verbService: VerbService,
-        code: string,
-        settings: GameSettings,
+        private repository: ConjugationRaceRepository,
     ) {
-        super(eventEmitter, code, settings);
-        this.verbList = verbService.generateUniqueVerbs(100, settings.tenses);
+        this.verbList = verbService.generateUniqueVerbs(100, game.settings.tenses);
     }
 
-    protected onStart(convertedPlayers: Player[]) {
-        this.leaderboard = convertedPlayers as ConjugationRacePlayer[];
-        this.eventEmitter.emit('game:conjugationRace:gameStart', this.code, this.verbList[0]);
-    }
-
-    getConnectionData(playerId: string): GameConnectionData {
-        const data = super.getConnectionData(playerId);
-        const player = [...this.players].find(player => player.id === playerId);
-        if (player instanceof ConjugationRacePlayer) {
-            data.conjugationRace = {
-                currentVerb: this.verbList[player.verbsSeen - 1],
-                verbsSeen: player.verbsSeen,
-                verbsCorrect: player.verbsCorrect,
-                verbsIncorrect: player.verbsIncorrect,
-                leaderboard: this.leaderboard.map(p => ({ playerName: p.username, score: p.verbsCorrect })),
-            };
-        }
-        return data;
-    }
-
-    /** Append additional verbs to the game's verb list. */
-    appendVerbs(verbs: Verb[]) {
-        this.verbList = this.verbList.concat(verbs);
-    }
-
-    /** Sort the leaderboard and emit the new ordering to all players. */
-    updateLeaderboard() {
-        const comparator = (a: ConjugationRacePlayer, b: ConjugationRacePlayer) => b.verbsCorrect - a.verbsCorrect;
-        this.leaderboard.sort(comparator);
-
-        const newLeaderboard: LeaderboardValue[] = this.leaderboard.map(player => ({
-            playerName: player.username,
-            score: player.verbsCorrect,
+    start(players: Player[]) {
+        this.standings = players.map(player => ({
+            playerId: player.id,
+            username: player.username,
+            verbsSeen: 1,
+            verbsCorrect: 0,
+            verbsIncorrect: 0,
+            verbResponses: [],
         }));
-
-        this.eventEmitter.emit('game:conjugationRace:leaderboardChange', this.code, newLeaderboard);
+        this.eventEmitter.emit('game:conjugationRace:gameStart', this.game.code, this.verbList[0]);
     }
 
-    /** Generate more verbs and append them to the verb list. */
-    increaseVerbList() {
-        this.appendVerbs(this.verbService.generateUniqueVerbs(100, this.settings.tenses));
+    snapshot(playerId: string) {
+        const progress = this.getProgress(playerId);
+        if (!progress) return {};
+        return {
+            conjugationRace: {
+                currentVerb: this.currentVerb(progress),
+                verbsSeen: progress.verbsSeen,
+                verbsCorrect: progress.verbsCorrect,
+                verbsIncorrect: progress.verbsIncorrect,
+                leaderboard: this.leaderboard(),
+            },
+        };
     }
 
-    /** Process a player's input. Returns whether the answer was correct. */
-    handlePlayerInput(player: ConjugationRacePlayer, currentVerb: Verb, input: string): boolean {
-        player.verbsSeen += 1;
-        this.eventEmitter.emit('game:conjugationRace:verbsSeenChange', player.id, player.verbsSeen);
+    save() {
+        return this.repository.saveGameData(this.game, this);
+    }
 
-        const correctAnswer = this.verbService.conjugateVerb(currentVerb);
-        const correctAnswerNoAccent = correctAnswer.normalize('NFD').replace(/[̀-ͯ]/g, "");
-        const userAnswer = input.normalize('NFD').replace(/[̀-ͯ]/g, "");
+    getProgress(playerId: string): RaceProgress | undefined {
+        return this.standings.find(progress => progress.playerId === playerId);
+    }
 
-        const correct = correctAnswerNoAccent === userAnswer;
+    leaderboard(): LeaderboardValue[] {
+        return this.standings.map(progress => ({ playerName: progress.username, score: progress.verbsCorrect }));
+    }
 
-        const verbResponse: VerbResponse = {
-            verb: currentVerb.infinitive,
+    /**
+     * Checks a player's answer to their current verb and advances them to the next one.
+     * Returns undefined if the player is not in the race.
+     */
+    submitAnswer(playerId: string, input: string): AnswerResult | undefined {
+        const progress = this.getProgress(playerId);
+        if (!progress) return undefined;
+
+        const verb = this.currentVerb(progress);
+        const correctAnswer = this.verbService.conjugateVerb(verb);
+        const correct = stripAccents(correctAnswer) === stripAccents(input);
+
+        progress.verbsSeen += 1;
+        this.eventEmitter.emit('game:conjugationRace:verbsSeenChange', playerId, progress.verbsSeen);
+        progress.verbResponses.push({
+            verb: verb.infinitive,
             input,
             correctAnswer,
             isInputCorrect: correct,
             answerTime: new Date(),
-        };
-        player.verbResponses.push(verbResponse);
+        });
 
         if (correct) {
-            player.verbsCorrect += 1;
-            this.eventEmitter.emit('game:conjugationRace:verbsCorrectChange', player.id, player.verbsCorrect);
+            progress.verbsCorrect += 1;
+            this.eventEmitter.emit('game:conjugationRace:verbsCorrectChange', playerId, progress.verbsCorrect);
         } else {
-            player.verbsIncorrect += 1;
-            this.eventEmitter.emit('game:conjugationRace:verbsIncorrectChange', player.id, { correctAnswer, newVerbsIncorrect: player.verbsIncorrect });
+            progress.verbsIncorrect += 1;
+            this.eventEmitter.emit('game:conjugationRace:verbsIncorrectChange', playerId, { correctAnswer, newVerbsIncorrect: progress.verbsIncorrect });
         }
 
-        if (player.verbsSeen >= this.verbList.length) {
-            this.increaseVerbList();
+        if (progress.verbsSeen >= this.verbList.length) {
+            this.verbList = this.verbList.concat(this.verbService.generateUniqueVerbs(100, this.game.settings.tenses));
         }
 
-        return correct;
+        // Stable in-place sort, so tied players keep their previous order.
+        this.standings.sort((a, b) => b.verbsCorrect - a.verbsCorrect);
+        this.eventEmitter.emit('game:conjugationRace:leaderboardChange', this.game.code, this.leaderboard());
+
+        return { correct, nextVerb: this.currentVerb(progress) };
+    }
+
+    private currentVerb(progress: RaceProgress): Verb {
+        return this.verbList[progress.verbsSeen - 1];
     }
 }
+
+const stripAccents = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, "");
+
+/** Registers Conjugation Race as a gamemode. */
+export const createConjugationRaceMode = (
+    eventEmitter: EventEmitterService,
+    verbService: VerbService,
+    repository: ConjugationRaceRepository,
+) => (game: Game): ConjugationRace => new ConjugationRace(game, eventEmitter, verbService, repository);

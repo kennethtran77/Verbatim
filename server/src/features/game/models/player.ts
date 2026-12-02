@@ -1,10 +1,11 @@
-import { Player as PlayerShape, LobbyPlayer as LobbyPlayerShape } from "@verbatim/shared/player";
+import { Player as PlayerShape } from "@verbatim/shared/player";
 
-// Classes exist so we can check types during runtime via instanceof
+/** A player in a game. Gamemode-specific progress is kept by the mode, not on the player. */
 export class Player implements PlayerShape {
     id: string;
     gameCode: string;
     username: string;
+    ready = false;
 
     constructor(id: string, gameCode: string, username: string) {
         this.id = id;
@@ -13,14 +14,10 @@ export class Player implements PlayerShape {
     }
 }
 
-export class LobbyPlayer extends Player implements LobbyPlayerShape {
-    ready: boolean = false;
-}
-
-/** The fields other clients may see; gamemode state such as answer history stays on the server. */
-export const toPublicPlayer = (player: Player): PlayerShape & { ready?: boolean } => ({
+/** The fields other clients may see. */
+export const toPublicPlayer = (player: Player): PlayerShape & { ready: boolean } => ({
     id: player.id,
     gameCode: player.gameCode,
     username: player.username,
-    ...(player instanceof LobbyPlayer ? { ready: player.ready } : {}),
+    ready: player.ready,
 });

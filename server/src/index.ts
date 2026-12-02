@@ -7,7 +7,10 @@ import cors, { CorsOptions } from 'cors';
 import { ClientToServerEvents, ServerToClientEvents } from '@verbatim/shared/events';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
-import { createGameContext, Repositories } from './features/game';
+import { createGameContext } from './features/game';
+import { createConjugationRaceMode } from './features/conjugation-race/models/conjugation_race';
+import createVerbService from './features/conjugation-race/services/verb_service';
+import { GameModes } from './features/game/models/game_mode';
 import createGameRouteBinder from './features/game/controllers/rest';
 import { createConjugationRaceRouteBinder } from './features/conjugation-race/controllers/rest';
 import { createSocketIOConnectionHandler } from './adapters/socket_io/connection';
@@ -59,14 +62,14 @@ const eventEmitter = createSocketIOEventEmitter(gameNamespace);
 const liveGameRepository = createMemLiveGameRepository();
 const gameRepository = createPostgresGameRepository(pool);
 const conjugationRaceRepository = createPostgresConjugationRaceRepository(pool);
-const repositories: Repositories = {
-    liveGameRepository,
-    gameRepository,
-    conjugationRaceRepository,
+
+// Gamemodes, by id. Adding a mode means registering it here.
+const gameModes: GameModes = {
+    'conjugation-race': createConjugationRaceMode(eventEmitter, createVerbService(), conjugationRaceRepository),
 };
 
 // Feature services
-const gameContext = createGameContext(env, eventEmitter, repositories);
+const gameContext = createGameContext(env, eventEmitter, liveGameRepository, gameModes);
 const playerSessions = createPlayerSessionService(randomUUID);
 
 // Socket.IO: bind event handlers per connection

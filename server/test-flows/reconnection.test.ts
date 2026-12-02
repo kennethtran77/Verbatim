@@ -5,11 +5,11 @@ import { AddressInfo } from 'node:net';
 import { Server } from 'socket.io';
 import { createSocketIOConnectionHandler } from '../src/adapters/socket_io/connection';
 import { createSocketIOEventEmitter } from '../src/adapters/socket_io/event_emitter';
-import { createGameContext, GameContext } from '../src/features/game';
-import createMemLiveGameRepository from '../src/features/game/services/live_repository';
+import { GameContext } from '../src/features/game';
+import { createTestGameContext } from '../tests/helpers/game_context';
 import { createPlayerSessionService } from '../src/features/game/services/player_session_service';
-import { ConjugationRaceGame } from '../src/features/conjugation-race/models/conjugation_race';
-import { ConjugationRacePlayer } from '../src/features/conjugation-race/models/player';
+import { ConjugationRace } from '../src/features/conjugation-race/models/conjugation_race';
+import { Game } from '../src/features/game/models/game';
 import { createSocketEventHandler } from '../../client/src/api/socket';
 import { ConnectionState, EventHandler } from '../../client/src/api/event_handler';
 import initApi from '../../client/src/api/api';
@@ -30,11 +30,7 @@ describe('game reconnection over Socket.IO', () => {
         const http = createServer();
         io = new Server(http);
         const namespace = io.of('/api');
-        context = createGameContext('prod', createSocketIOEventEmitter(namespace), {
-            liveGameRepository: createMemLiveGameRepository(),
-            gameRepository: { saveGameData: vi.fn().mockResolvedValue(undefined), getGameData: vi.fn() },
-            conjugationRaceRepository: { saveGameData: vi.fn().mockResolvedValue(undefined), getGameHistory: vi.fn(), getPlayerVerbResponses: vi.fn() },
-        });
+        context = createTestGameContext(createSocketIOEventEmitter(namespace)).context;
         namespace.on('connection', createSocketIOConnectionHandler(context, createPlayerSessionService(randomUUID, 2500)));
         await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
         url = `http://127.0.0.1:${(http.address() as AddressInfo).port}/api`;
@@ -63,17 +59,16 @@ describe('game reconnection over Socket.IO', () => {
         expect(created.success).toBe(true);
         const joined = await client.emit('game:joinGame', { gameCode: created.data! });
         expect(joined.success).toBe(true);
-        return { game: context.liveRepository.getGame(created.data!).data! as ConjugationRaceGame, playerId: joined.data!.playerId };
+        return { game: context.liveRepository.getGame(created.data!).data!, playerId: joined.data!.playerId };
     };
 
-    const activate = (game: ConjugationRaceGame) => {
-        // Convert real domain players without starting the wall-clock round timer.
+    const raceOf = (game: Game) => game.modeLogic as ConjugationRace;
+
+    const activate = (game: Game) => {
+        // Start the race without starting the wall-clock round timer.
         game.state = 'active';
         game.counter = 83;
-        game.leaderboard = [...game.players].map(player => {
-            const converted = context.liveGameService.convertPlayer(player, 'conjugation-race').data! as ConjugationRacePlayer;
-            return converted;
-        });
+        raceOf(game).start([...game.players]);
     };
 
     it('transfers the same player to a new tab and disconnects the previous tab', async () => {
@@ -115,7 +110,7 @@ describe('game reconnection over Socket.IO', () => {
         expect(resumed.success).toBe(true);
         expect(resumed.data).toMatchObject({
             playerId, state: 'active', counter: 83,
-            conjugationRace: { verbsSeen: 2, verbsIncorrect: 1, currentVerb: game.verbList[1] },
+            conjugationRace: { verbsSeen: 2, verbsIncorrect: 1, currentVerb: raceOf(game).verbList[1] },
         });
         expect(storage.get('verbatim.resumeToken')).toBe(originalToken);
         expect(context.liveRepository.getPlayer(playerId).data).toBe(originalPlayer);
@@ -133,17 +128,16 @@ describe('game reconnection over Socket.IO', () => {
         activate(game);
         // A wrong answer is a successful request with an incorrect result.
         const answered = await first.emit('game:conjugationRace:submitAnswer', '');
-        expect(answered).toMatchObject({ success: true, data: { correct: false, nextVerb: game.verbList[1] } });
-        const player = context.liveRepository.getPlayer(playerId).data! as ConjugationRacePlayer;
-        const originalPlayer = player;
-        expect(player.verbsSeen).toBe(2);
+        expect(answered).toMatchObject({ success: true, data: { correct: false, nextVerb: raceOf(game).verbList[1] } });
+        const originalPlayer = context.liveRepository.getPlayer(playerId).data!;
+        expect(raceOf(game).getProgress(playerId)!.verbsSeen).toBe(2);
 
         storage.set('verbatim.resumeToken', originalToken);
         const reopened = await connect();
         const resumed = await reopened.emit('game:joinGame', { gameCode: game.code });
         expect(resumed.data).toMatchObject({
             playerId, state: 'active', counter: 83,
-            conjugationRace: { verbsSeen: 2, verbsIncorrect: 1, currentVerb: game.verbList[1] },
+            conjugationRace: { verbsSeen: 2, verbsIncorrect: 1, currentVerb: raceOf(game).verbList[1] },
         });
         expect(resumed.data!.conjugationRace!.leaderboard).toHaveLength(2);
         expect(resumed.data!.initialPlayers.every(p => !('verbResponses' in p))).toBe(true);
@@ -154,7 +148,7 @@ describe('game reconnection over Socket.IO', () => {
         await reopenedSession.submitAnswer('');
         // A following acknowledgement confirms the opponent's preceding packets were processed.
         await opponent.emit('game:getPlayer');
-        expect(reopenedSession.store.getState().conjugationRace).toMatchObject({ verbsSeen: 3, currentVerb: game.verbList[2] });
+        expect(reopenedSession.store.getState().conjugationRace).toMatchObject({ verbsSeen: 3, currentVerb: raceOf(game).verbList[2] });
         expect(opponentSession.store.getState().conjugationRace!.verbsSeen).toBe(1);
         // Expiry of the replaced transport must not remove the resumed player.
         await new Promise(resolve => setTimeout(resolve, 2600));

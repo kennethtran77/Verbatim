@@ -1,5 +1,5 @@
 import { Game } from "../models/game";
-import { LobbyPlayer, Player } from "../models/player";
+import { Player } from "../models/player";
 import Response from "@verbatim/shared/response";
 import { LiveGameService } from "../services/live_game_service";
 import { LiveGameRepository } from "../services/live_repository";
@@ -18,14 +18,6 @@ const createSetReadyEvent = (
         }
 
         const player: Player = getPlayerRes.data;
-
-        if (!(player instanceof LobbyPlayer)) {
-            return {
-                success: false,
-                message: "Cannot change ready state once game has started.",
-            };
-        }
-
         const getGameRes: Response<Game> = liveRepository.getGame(player.gameCode);
 
         if (!getGameRes.data) {
@@ -33,6 +25,13 @@ const createSetReadyEvent = (
         }
 
         const game: Game = getGameRes.data;
+
+        if (game.state !== 'waiting' && game.state !== 'starting') {
+            return {
+                success: false,
+                message: "Cannot change ready state once game has started.",
+            };
+        }
 
         game.markPlayerReady(playerId);
 

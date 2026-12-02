@@ -6,8 +6,7 @@ import { Server } from 'socket.io';
 import { io as connectClient, Socket as ClientSocket } from 'socket.io-client';
 import { createSocketIOConnectionHandler } from '../src/adapters/socket_io/connection';
 import { createSocketIOEventEmitter } from '../src/adapters/socket_io/event_emitter';
-import { createGameContext } from '../src/features/game';
-import createMemLiveGameRepository from '../src/features/game/services/live_repository';
+import { createTestGameContext } from '../tests/helpers/game_context';
 import { createPlayerSessionService } from '../src/features/game/services/player_session_service';
 
 // A raw client can send anything; the server must reject it without crashing.
@@ -19,11 +18,7 @@ describe('malformed client requests', () => {
         const http = createServer();
         io = new Server(http);
         const namespace = io.of('/api');
-        const context = createGameContext('prod', createSocketIOEventEmitter(namespace), {
-            liveGameRepository: createMemLiveGameRepository(),
-            gameRepository: { saveGameData: vi.fn().mockResolvedValue(undefined), getGameData: vi.fn() },
-            conjugationRaceRepository: { saveGameData: vi.fn().mockResolvedValue(undefined), getGameHistory: vi.fn(), getPlayerVerbResponses: vi.fn() },
-        });
+        const context = createTestGameContext(createSocketIOEventEmitter(namespace)).context;
         namespace.on('connection', createSocketIOConnectionHandler(context, createPlayerSessionService(randomUUID)));
         await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
         client = connectClient(`http://127.0.0.1:${(http.address() as AddressInfo).port}/api`);

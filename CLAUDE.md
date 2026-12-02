@@ -79,7 +79,7 @@ Other server variables are `PORT` (default 8000), `FRONTEND_URL` (default `http:
 - Each feature has its own `index.ts` that defines a `*Context`/`*Events` interface and a `create*Context`/`create*Events` factory that composes that feature's services. `server/src/index.ts` builds the dependency graph in roughly this order: adapters → repositories → context → per-connection event binders.
 
 **Feature layout** (mirrored under `server/src/features/<feature>/`):
-- `models/` — domain entities (e.g. `Game`, `ConjugationRaceGame extends Game`). Entities own their own event emission via the injected `EventEmitterService`.
+- `models/` — domain entities (e.g. `Game`, `ConjugationRace`). Entities own their own event emission via the injected `EventEmitterService`.
 - `services/` — domain services (factories, generators, the live-game lifecycle coordinator).
 - `events/` — one file per Socket.IO event handler, each exporting both a typed event-function alias and its `create*Event` factory.
 - `controllers/` — `socket.ts` and `rest.ts` bind events/routes to the corresponding ports.
@@ -87,9 +87,9 @@ Other server variables are `PORT` (default 8000), `FRONTEND_URL` (default `http:
 - `adapters/` — concrete repository implementations (e.g. `postgres.ts`).
 - `index.ts` — assembles the feature.
 
-Two features exist: `game` (base lobby/lifecycle) and `conjugation-race` (the gamemode). `conjugation-race` extends `game` rather than replacing it — `ConjugationRaceGame extends Game`, `ConjugationRacePlayer extends Player`, and `convertPlayer` swaps lobby players for gamemode players when a game transitions `starting → active`. New gamemodes should follow the same extension pattern.
+Two features exist: `game` (base lobby/lifecycle) and `conjugation-race` (the gamemode). Gamemodes plug in by composition, not inheritance: each `Game` holds a `GameModeLogic` ([game_mode.ts](server/src/features/game/models/game_mode.ts)) with `start`, `snapshot` and `save`, and keeps mode-specific state such as per-player progress. There is one `Player` class. Modes are registered by id in `server/src/index.ts` and passed to `createGameContext`; the `game` feature must not import any gamemode. A mode's own client events (e.g. `submitAnswer`) live in its feature and reach its logic through `game.modeLogic`.
 
-**Game state machine**: `waiting → starting → active → ending`. Transitions are owned by `LiveGameService` ([server/src/features/game/services/live_game_service.ts](server/src/features/game/services/live_game_service.ts)) — countdowns, player conversion on start, persistence on end.
+**Game state machine**: `waiting → starting → active → ending`. Transitions are owned by `LiveGameService` ([server/src/features/game/services/live_game_service.ts](server/src/features/game/services/live_game_service.ts)) — countdowns, starting the mode, and saving through the mode on end. `Game` guards each transition by state.
 
 **Live vs persisted state**: in-memory `LiveGameRepository` holds active games and their players (single-process, not Redis — fault tolerance is on the todo list). The Postgres `GameRepository` / `ConjugationRaceRepository` are only written to in `onEnd` and read via REST history routes. Do not mix the two: `live*` for in-flight state, `*Repository` (postgres) for history.
 
@@ -121,7 +121,7 @@ The client and server share **strongly-typed Socket.IO events** defined in [shar
 ## Conventions
 
 - **Currying for DI**: when adding a service/event handler, write `createFoo = (deps...) => (args...) => result`. Don't introduce class-based services or a DI container.
-- **Co-locate by feature**, not by layer. A new gamemode is a new directory under `server/src/features/` mirroring `conjugation-race/`'s layout, plus a matching `shared/src/<feature>/index.ts` and `shared/src/events/<feature>.ts`.
+- **Co-locate by feature**, not by layer. A new gamemode is a new directory under `server/src/features/` mirroring `conjugation-race/`'s layout, plus a matching `shared/src/<feature>/index.ts` and `shared/src/events/<feature>.ts`, registered in the `gameModes` map in `server/src/index.ts`.
 - **`Response<T>` everywhere** at the application boundary (events, services that can fail). Don't throw across the socket layer — return `{ success: false, message }`.
 - **Domain entities emit their own events** via the injected `EventEmitterService` (see `Game.setState`, `addPlayer`, etc.). Don't emit from services about state another object owns.
 - **Client architecture conventions** (layout primitives, Page/Card/FormField, spacing rule, CSS Modules) are in their own section above — read that before adding UI code.
