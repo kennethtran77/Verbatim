@@ -25,10 +25,14 @@ export interface LiveGameService {
     stopGameCountdown: (game: Game, logger?: Logger) => void;
 }
 
+/** How long a created game may wait for its first player before it is discarded. */
+export const UNJOINED_GAME_TTL_MS = 10 * 60_000;
+
 const createLiveGameService = (
     liveRepository: LiveGameRepository,
     gameFactory: GameFactory,
     playerFactory: PlayerFactory,
+    unjoinedGameTtlMs = UNJOINED_GAME_TTL_MS,
 ): LiveGameService => {
     const initialStartCounter = 5;
 
@@ -62,8 +66,15 @@ const createLiveGameService = (
 
         createGame(mode, duration, tenses, maxPlayers) {
             const createGameRes = gameFactory(mode, duration, tenses, maxPlayers);
-            if (createGameRes.data) {
-                liveRepository.addGame(createGameRes.data);
+            const game = createGameRes.data;
+            if (game) {
+                liveRepository.addGame(game);
+                // Games that empty out are removed on quit; this covers games nobody ever joins.
+                setTimeout(() => {
+                    if (game.players.size === 0 && liveRepository.getGame(game.code).data === game) {
+                        this.removeGame(game.code);
+                    }
+                }, unjoinedGameTtlMs).unref?.();
             }
             return createGameRes;
         },
