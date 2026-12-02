@@ -149,13 +149,13 @@ describe('game reconnection over Socket.IO', () => {
         expect(resumed.data!.initialPlayers.every(p => !('verbResponses' in p))).toBe(true);
         expect(context.liveRepository.getPlayer(playerId).data).toBe(originalPlayer);
         expect(game.players.size).toBe(2);
-        const privateEvent = vi.fn();
-        const opponentPrivateEvent = vi.fn();
-        reopened.listen('game:conjugationRace:verbsSeenChange', privateEvent);
-        opponent.listen('game:conjugationRace:verbsSeenChange', opponentPrivateEvent);
-        await reopened.emit('game:conjugationRace:submitAnswer', '');
-        expect(privateEvent).toHaveBeenCalledWith(3);
-        expect(opponentPrivateEvent).not.toHaveBeenCalled();
+        const reopenedSession = (await initApi(reopened).joinGame(game.code)).data!;
+        const opponentSession = (await initApi(opponent).joinGame(game.code)).data!;
+        await reopenedSession.submitAnswer('');
+        // A following acknowledgement confirms the opponent's preceding packets were processed.
+        await opponent.emit('game:getPlayer');
+        expect(reopenedSession.store.getState().conjugationRace).toMatchObject({ verbsSeen: 3, currentVerb: game.verbList[2] });
+        expect(opponentSession.store.getState().conjugationRace!.verbsSeen).toBe(1);
         // Expiry of the replaced transport must not remove the resumed player.
         await new Promise(resolve => setTimeout(resolve, 2600));
         expect(game.players.size).toBe(2);
@@ -234,22 +234,19 @@ describe('game reconnection over Socket.IO', () => {
         unsubscribe();
     });
 
-    it('delivers updates between receiving a resume snapshot and mounting UI listeners', async () => {
+    it('keeps a joined session in step with server updates until it is closed', async () => {
         const client = await connect();
         const { game } = await createGame(client);
-        // A round can start while React is mounting the resumed game page.
+        const session = (await initApi(client).joinGame(game.code)).data!;
         game.setState('active');
         game.setCounter(42);
         // A following acknowledgement confirms preceding server packets were processed.
         await client.emit('game:getPlayer');
-        const stateChange = vi.fn();
-        const counterChange = vi.fn();
-        client.listen('game:stateChange', stateChange);
-        client.listen('game:counterChange', counterChange);
-        expect(stateChange).toHaveBeenCalledExactlyOnceWith('active');
-        expect(counterChange).toHaveBeenCalledExactlyOnceWith(42);
-        client.unlisten('game:stateChange');
-        client.listen('game:stateChange', stateChange);
-        expect(stateChange).toHaveBeenCalledTimes(1);
+        expect(session.store.getState()).toMatchObject({ state: 'active', counter: 42 });
+
+        session.close();
+        game.setCounter(41);
+        await client.emit('game:getPlayer');
+        expect(session.store.getState().counter).toBe(42);
     });
 });

@@ -2,6 +2,10 @@ import IApi from './index';
 
 import { Duration } from '@verbatim/shared/game';
 import { EventHandler } from './event_handler';
+import { GameSession } from './game';
+import { createGameStore, createInitialView, GameAction, GameStore } from './game_store';
+
+let sessionCount = 0;
 
 const initApi = (eventHandler: EventHandler): IApi => {
     let connected = false;
@@ -23,64 +27,31 @@ const initApi = (eventHandler: EventHandler): IApi => {
             else pendingLeave = true;
         },
         joinGame: async (gameCode: string) => {
-            const res = await eventHandler.emit('game:joinGame', { gameCode });
+            // Events that arrive between the reply and the store's creation are applied in order.
+            let store: GameStore | undefined;
+            const early: GameAction[] = [];
+            const { response, unsubscribe } = await eventHandler.emitAndListen(
+                'game:joinGame',
+                [{ gameCode }],
+                event => store ? store.dispatch(event) : early.push(event),
+            );
+            if (!response.data) return { success: false, message: response.message };
 
-            if (!res.data) {
-                return {
-                    success: res.success,
-                    message: res.message
-                };
-            }
-
-            return {
-                success: res.success,
-                message: res.message,
-                data: {
-                    getInitialGameData: () => res.data!,
-                    getIO: () => ({
-                        getGlobalIO: () => ({
-                            onPlayerJoin: (handlePlayerJoin) => eventHandler.listen('game:playerJoined', handlePlayerJoin),
-                            onPlayerQuit: (handlePlayerQuit) => eventHandler.listen('game:playerQuit', handlePlayerQuit),
-                            onGameStateChange: (handleGameStateChange) => eventHandler.listen('game:stateChange', handleGameStateChange),
-                            onCounterChange: (handleCounterChange) => eventHandler.listen('game:counterChange', handleCounterChange),
-                            onGameDestroy: (handleGameDestroy) => eventHandler.listen('game:destroy', handleGameDestroy),
-                            unlisten: () => {
-                                eventHandler.unlisten('game:playerJoined');
-                                eventHandler.unlisten('game:playerQuit');
-                                eventHandler.unlisten('game:stateChange');
-                                eventHandler.unlisten('game:counterChange');
-                                eventHandler.unlisten('game:destroy');
-                            }
-                        }),
-                        getLobbyIO: () => ({
-                            emitSetReady: () => { eventHandler.emit('game:setReady'); },
-                            onPlayerReadyChange: (handlePlayerReadyChange) => eventHandler.listen('game:playerReadyChange', ({ playerId, newReadyState }) => handlePlayerReadyChange(playerId, newReadyState)),
-                            unlisten: () => {
-                                eventHandler.unlisten('game:playerReadyChange');
-                            }
-                        }),
-                        getActiveIO: () => ({
-                            getConjugationRaceIO: () => ({
-                                onLeaderboardChange: (handleLeaderboardChange) => eventHandler.listen('game:conjugationRace:leaderboardChange', handleLeaderboardChange),
-                                onVerbsSeenChange: (handleVerbsSeenChange) => eventHandler.listen('game:conjugationRace:verbsSeenChange', handleVerbsSeenChange),
-                                onVerbsCorrectChange: (handleVerbsCorrectChange) => eventHandler.listen('game:conjugationRace:verbsCorrectChange', handleVerbsCorrectChange),
-                                onVerbsIncorrectChange: (handleVerbsIncorrectChange) => eventHandler.listen('game:conjugationRace:verbsIncorrectChange', ({ correctAnswer, newVerbsIncorrect }) => handleVerbsIncorrectChange(correctAnswer, newVerbsIncorrect)),
-                                onGameStart: (handleGameStart) => eventHandler.listen('game:conjugationRace:gameStart', handleGameStart),
-                                emitSubmitAnswer: (answer: string) => eventHandler.emit('game:conjugationRace:submitAnswer', answer),
-                                unlisten: () => {
-                                    eventHandler.unlisten('game:conjugationRace:leaderboardChange');
-                                    eventHandler.unlisten('game:conjugationRace:verbsSeenChange');
-                                    eventHandler.unlisten('game:conjugationRace:verbsCorrectChange');
-                                    eventHandler.unlisten('game:conjugationRace:verbsIncorrectChange');
-                                    eventHandler.unlisten('game:conjugationRace:gameStart');
-                                }
-                            })
-                        })
-                    })
-                }
+            store = createGameStore(createInitialView(response.data));
+            early.forEach(store.dispatch);
+            const session: GameSession = {
+                id: ++sessionCount,
+                store,
+                setReady: () => { void eventHandler.emit('game:setReady'); },
+                async submitAnswer(answer) {
+                    const res = await eventHandler.emit('game:conjugationRace:submitAnswer', answer);
+                    if (res.data) store!.dispatch({ name: 'local:answered', ...res.data });
+                },
+                close: unsubscribe,
             };
-        }
+            return { success: true, message: response.message, data: session };
+        },
     };
-}
+};
 
 export default initApi;

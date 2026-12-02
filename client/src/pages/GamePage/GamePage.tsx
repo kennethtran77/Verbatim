@@ -1,13 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import LoadingPage from "../LoadingPage/LoadingPage";
 import GameLobby from "./GameLobby/GameLobby";
-import { LobbyPlayer, Player } from "@verbatim/shared/player";
-import useGameContext from "../../hooks/useGameContext.hook";
-import { GameState } from "@verbatim/shared/game";
+import useGameSession, { useGameView } from "../../hooks/useGameSession.hook";
 import ConjugationRaceGame from "./ConjugationRaceGame/ConjugationRaceGame";
-import { Verb } from "@verbatim/shared/conjugation_race";
-import { GameContext } from '../../api/game';
+import { GameSession } from '../../api/game';
 import Page from '../../components/Page/Page';
 import Card from '../../components/Card/Card';
 import Stack from '../../components/Stack/Stack';
@@ -16,7 +12,7 @@ import Button from '../../components/Button/Button';
 
 const GamePage = () => {
     const { gameCode: gameCodeParam } = useParams();
-    const [gameContext, isGameLoading, connection, error] = useGameContext(gameCodeParam || '');
+    const [session, isGameLoading, connection, error] = useGameSession(gameCodeParam || '');
     if (!gameCodeParam) return <Navigate to="/" />;
     if (connection !== 'connected' || error) {
         const unavailable = connection === 'unavailable';
@@ -36,84 +32,45 @@ const GamePage = () => {
             </Card>
         </Page>;
     }
-    if (isGameLoading || !gameContext) return <LoadingPage />;
-    return <ConnectedGame gameContext={gameContext} gameCode={gameCodeParam} />;
+    if (isGameLoading || !session) return <LoadingPage />;
+    // A new session (after a reconnect) starts with fresh component state.
+    return <ConnectedGame key={session.id} session={session} gameCode={gameCodeParam} />;
 };
 
-const ConnectedGame = ({ gameContext, gameCode }: { gameContext: GameContext; gameCode: string }) => {
-    const initial = gameContext.getInitialGameData();
+const ConnectedGame = ({ session, gameCode }: { session: GameSession; gameCode: string }) => {
+    const view = useGameView(session);
 
-    const [players, setPlayers] = useState<Player[]>(initial.initialPlayers);
-
-    const [gameState, setGameState] = useState<GameState>(initial.state);
-    const [gameCounter, setGameCounter] = useState(initial.counter);
-    const [firstVerb, setFirstVerb] = useState<Verb | undefined>(initial.conjugationRace?.currentVerb);
-    const globalIO = useMemo(() => gameContext?.getIO().getGlobalIO(), [gameContext]);
-    const lobbyIO = useMemo(() => gameContext?.getIO().getLobbyIO(), [gameContext]);
-    const conjugationRaceIO = useMemo(() => gameContext?.getIO().getActiveIO().getConjugationRaceIO(), [gameContext]);
-
-    const setPlayerReady = useCallback((playerId: string) => setPlayers(prevPlayers => prevPlayers.map(p => p.id === playerId ? { ...p, ready: true } : p)), []);
-
-    // listen to game state changes
-    useEffect(() => {
-        if (globalIO && conjugationRaceIO) {
-            globalIO.onPlayerJoin((player: Player) => setPlayers(prevPlayers => prevPlayers.concat([player])));
-            globalIO.onPlayerQuit((player: Player) => setPlayers(prevPlayers => prevPlayers.filter(p => p.id !== player.id)));
-            globalIO.onGameStateChange((newState: GameState) => setGameState(newState));
-            globalIO.onCounterChange((newCounterValue: number) => setGameCounter(newCounterValue));
-            globalIO.onGameDestroy(() => setGameState('ending'));
-            conjugationRaceIO.onGameStart((firstVerb: Verb) => setFirstVerb(firstVerb));
-        }
-
-        return () => {
-            globalIO?.unlisten();
-            conjugationRaceIO?.unlisten();
-        }
-    }, [globalIO, conjugationRaceIO]);
-
-    const renderGamePage = () => {
-        const getGamePage = () => {
-            switch (gameContext.getInitialGameData().settings.mode) {
+    switch (view.state) {
+        case 'waiting':
+        case 'starting':
+            return <GameLobby
+                gameSettings={view.settings}
+                gameState={view.state}
+                gameCode={gameCode}
+                players={view.players}
+                playerId={view.playerId}
+                timeToStart={view.counter}
+                onReady={session.setReady}
+            />;
+        case 'active':
+        case 'ending':
+            switch (view.settings.mode) {
                 case 'conjugation-race':
-                    if (!conjugationRaceIO) return <LoadingPage />;
-
                     return <ConjugationRaceGame
-                        players={players}
-                        playerId={gameContext.getInitialGameData().playerId}
-                        io={conjugationRaceIO}
-                        gameState={gameState}
-                        gameCounter={gameCounter}
-                        gameSettings={gameContext.getInitialGameData().settings}
-                        firstVerb={firstVerb}
-                        snapshot={initial.conjugationRace}
+                        playerId={view.playerId}
+                        players={view.players}
+                        gameState={view.state}
+                        gameCounter={view.counter}
+                        gameSettings={view.settings}
+                        race={view.conjugationRace}
+                        onSubmitAnswer={session.submitAnswer}
                     />;
                 default:
                     return <></>;
             }
-        }
-
-        switch (gameState) {
-            case 'waiting':
-            case 'starting':
-                return <GameLobby
-                    gameSettings={gameContext.getInitialGameData().settings}
-                    gameState={gameState}
-                    gameCode={gameCode}
-                    players={players as LobbyPlayer[]}
-                    playerId={gameContext.getInitialGameData().playerId}
-                    setPlayerReady={setPlayerReady}
-                    timeToStart={gameCounter}
-                    io={lobbyIO!}
-                />;
-            case 'active':
-            case 'ending':
-                return getGamePage();
-            default:
-                return <Navigate to="/" />;
-        }
-    };
-
-    return renderGamePage();
+        default:
+            return <Navigate to="/" />;
+    }
 };
 
 export default GamePage;

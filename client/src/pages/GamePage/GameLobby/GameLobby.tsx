@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import DownloadIcon from '@mui/icons-material/Download';
 import GroupIcon from '@mui/icons-material/Group';
@@ -25,8 +25,7 @@ import Sidebar from "../../../components/Sidebar/Sidebar";
 import Columns from "../../../components/Columns/Columns";
 
 import styles from './GameLobby.module.css';
-import { LobbyPlayer } from "@verbatim/shared/player";
-import { GameLobbyIO } from "../../../api/game";
+import { GamePlayer } from "../../../api/game_store";
 import { GameSettings, GameState } from "@verbatim/shared/game";
 import { getGameModeName } from "../../../models/gamemodes";
 import { formatDurationShort } from "../../../utils/formatDuration";
@@ -36,13 +35,12 @@ type GameLobbyProps = {
     gameState: GameState;
     gameCode: string;
     playerId: string;
-    players: LobbyPlayer[];
-    setPlayerReady: (playerId: string) => void;
+    players: GamePlayer[];
     timeToStart: number;
-    io: GameLobbyIO;
+    onReady: () => void;
 };
 
-const PlayerCard = ({ player, isSelf }: { player: LobbyPlayer; isSelf: boolean }) => {
+const PlayerCard = ({ player, isSelf }: { player: GamePlayer; isSelf: boolean }) => {
     const initial = player.username.charAt(0).toUpperCase();
     return (
         <div className={styles.playerCard}>
@@ -60,16 +58,7 @@ const PlayerCard = ({ player, isSelf }: { player: LobbyPlayer; isSelf: boolean }
     );
 };
 
-const GameLobby = ({ gameSettings, gameState, gameCode, playerId, players, setPlayerReady, timeToStart, io }: GameLobbyProps) => {
-    useEffect(() => {
-        if (io) {
-            io.onPlayerReadyChange((playerId: string) => setPlayerReady(playerId));
-        }
-        return () => {
-            if (io) io.unlisten();
-        };
-    }, [io, setPlayerReady]);
-
+const GameLobby = ({ gameSettings, gameState, gameCode, playerId, players, timeToStart, onReady }: GameLobbyProps) => {
     const isSelfReady: boolean = players.find(p => p.id === playerId)?.ready ?? false;
 
     const shareUrl = useMemo(() => `${window.location.origin}/join/${gameCode}`, [gameCode]);
@@ -184,7 +173,7 @@ const GameLobby = ({ gameSettings, gameState, gameCode, playerId, players, setPl
                             type="yellow"
                             icon={isSelfReady ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />}
                             disabled={isSelfReady}
-                            onClick={() => io.emitSetReady()}
+                            onClick={onReady}
                             align="center"
                         />
                     </Stack>
