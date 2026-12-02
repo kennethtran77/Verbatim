@@ -20,6 +20,7 @@ Install dependencies once from the repository root with `npm install`. The root 
 
 **Root**:
 
+- `npm run dev` — start everything in one terminal: the dev database (waits until it is healthy), a shared build, then the shared watcher, server and client together via `concurrently`. Ctrl+C stops all three; the database keeps running until `npm run db:dev:down`.
 - `npm run build:shared` — compile the shared package, including type declarations.
 - `npm run dev:shared` — watch and rebuild the shared package while editing it.
 - `npm run dev:server` — start the server's development process.
@@ -31,7 +32,7 @@ Install dependencies once from the repository root with `npm install`. The root 
 1. Run `npm install` and `npm run build:shared` from the root.
 2. Start Postgres with `npm run db:dev:up` and configure `server/.env` to match [infra/docker-compose.dev.yml](infra/docker-compose.dev.yml).
 3. Set `VITE_API_URL=http://localhost:8000/api` in `client/.env.local` (or the client process environment). The default is `${window.location.origin}/api`, and Vite has no backend proxy, so the separate local server needs this explicit URL.
-4. Run `npm run dev:server` and `npm run dev:client` in separate terminals. Run `npm run dev:shared` in a third terminal when changing shared code.
+4. Run `npm run dev` from the root. To run the pieces separately instead, use `npm run dev:server` and `npm run dev:client` in their own terminals, plus `npm run dev:shared` when changing shared code.
 
 **Client** (`cd client`):
 

@@ -8,6 +8,7 @@
     "client"
   ],
   "scripts": {
+    "dev": "npm run db:dev:up -- --wait && npm run build:shared && concurrently -k -n shared,server,client -c magenta,blue,green \"npm:dev:shared\" \"npm:dev:server\" \"npm:dev:client\"",
     "build:shared": "npm -w @verbatim/shared run build",
     "dev:shared": "npm -w @verbatim/shared run dev",
     "dev:server": "npm -w verbatim-server run dev",
@@ -19,5 +20,8 @@
     "db:test:up": "docker compose -f infra/docker-compose.test.yml up -d --wait",
     "db:test:down": "docker compose -f infra/docker-compose.test.yml down -v",
     "db:test:reset": "npm -w verbatim-server run db:test:reset"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
   }
 }
