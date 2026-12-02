@@ -2,31 +2,34 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
-  border: 1px solid var(--secondary-colour);
-  border-radius: 999px;
-  background-color: white;
-  color: black;
-  font-size: 14px;
-  font-family: 'Inter', serif;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 0;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
-  transition: 200ms;
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
   white-space: nowrap;
 }
 
 .chip:hover:not(:disabled):not(.checked) {
-  border-color: var(--main-colour);
-  color: var(--main-colour);
+  border-color: var(--ink);
+}
+
+.chip:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .checked {
   background-color: var(--main-colour);
   border-color: var(--main-colour);
-  color: white;
-}
-
-.checked:hover:not(:disabled) {
-  background-color: var(--main-colour-alt);
+  color: var(--ink-on-brand);
 }
 
 .chip:disabled {
@@ -35,5 +38,5 @@
 }
 
 .check {
-  color: white;
+  color: var(--ink-on-brand);
 }

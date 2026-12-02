@@ -2,13 +2,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 20px;
-  border-radius: 12px;
-  background-color: rgba(206, 130, 219, 0.25);
-  color: var(--main-colour);
-  font-size: 14px;
-  font-weight: 600;
-  font-family: 'Inter', serif;
+  color: var(--subtle);
+  font-size: 15px;
+  font-weight: 500;
   user-select: none;
 }
 
@@ -18,8 +14,12 @@
   align-items: center;
 }
 
+.icon :global(svg) {
+  font-size: 18px;
+}
+
 .trailing {
   margin-left: 4px;
   padding-left: 10px;
-  border-left: 1px solid rgba(206, 130, 219, 0.4);
+  border-left: 1.5px solid var(--line);
 }

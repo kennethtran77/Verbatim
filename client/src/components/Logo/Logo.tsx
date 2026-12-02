@@ -1,17 +1,29 @@
 import styles from './Logo.module.css';
 
 type LogoProps = {
-  size?: 'big' | 'small' | 'tiny';
+  /** `big` is the landing-page hero; `tiny` sits in the top bar. */
+  size?: 'big' | 'tiny';
 };
 
+/** The Verbatim mark: a grey circle behind a lilac bar, with a yellow triangle in front. */
 const Logo = ({ size = 'big' }: LogoProps) => {
-  return (
-    <div className={`${styles[size]} ${styles.logo}`}>
-      <div id={styles.ellipse}/>
-      <div id={styles.rectangle}>
-        <h1>{ size === 'big' ? 'Verbatim' : 'V' }</h1>
+  if (size === 'tiny') {
+    return (
+      <div className={styles.tiny} role="img" aria-label="Verbatim">
+        <span className={styles.tinyCircle} />
+        <span className={styles.tinyBar} aria-hidden="true">Verbatim</span>
+        <span className={styles.tinyTriangle} />
       </div>
-      <div id={styles.triangle}/>
+    );
+  }
+
+  return (
+    <div className={styles.big} role="img" aria-label="Verbatim">
+      <div className={styles.bigInner}>
+        <span className={styles.circle} />
+        <span className={styles.bar} aria-hidden="true">Verbatim</span>
+        <span className={styles.triangle} />
+      </div>
     </div>
   );
 };

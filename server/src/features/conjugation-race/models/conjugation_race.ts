@@ -110,7 +110,7 @@ export class ConjugationRace implements GameModeLogic {
     this.standings.sort((a, b) => b.verbsCorrect - a.verbsCorrect);
     this.eventEmitter.emit('game:conjugationRace:leaderboardChange', this.game.code, this.leaderboard());
 
-    return { correct, nextVerb: this.currentVerb(progress) };
+    return { correct, correctAnswer, nextVerb: this.currentVerb(progress) };
   }
 
   private currentVerb(progress: RaceProgress): Verb {

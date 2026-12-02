@@ -1,5 +1,5 @@
 import { SyntheticEvent, useCallback, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -15,30 +15,18 @@ import PageHeading from "../../components/PageHeading/PageHeading";
 import Stack from "../../components/Stack/Stack";
 import TopBar from "../../components/TopBar/TopBar";
 
-import Response from "@verbatim/shared/response";
 import { GAME_CODE_LENGTH } from "@verbatim/shared/game";
-import { useServices } from "../../contexts/services";
+import useJoinByCode from "../../hooks/useJoinByCode.hook";
 
 import styles from './JoinGame.module.css';
 
 const JoinGame = () => {
-  const { getApi } = useServices();
-  const navigate = useNavigate();
   const { gameCode: invitationCode } = useParams();
+  const { join, error, clearError } = useJoinByCode();
 
   const [gameCode, setGameCode] = useState('');
-  const [modalMessage, setModalMessage] = useState('');
 
-  const handleEnter = useCallback(async () => {
-    if (!gameCode) return;
-    const res: Response<string> = await getApi().getGameStatus(gameCode);
-
-    if (res.data !== 'waiting') {
-      setModalMessage(res.message);
-    } else {
-      navigate(`/game/${gameCode}`);
-    }
-  }, [gameCode, getApi, navigate]);
+  const handleEnter = useCallback(() => join(gameCode), [join, gameCode]);
 
   const handleSubmitForm = useCallback((e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -53,10 +41,10 @@ const JoinGame = () => {
     <Page maxWidth={720} padding="20px 48px 32px">
       <Modal
         title="Failed to join game..."
-        active={Boolean(modalMessage.length)}
-        onClose={() => setModalMessage('')}
+        active={Boolean(error)}
+        onClose={clearError}
       >
-        {modalMessage}
+        {error}
       </Modal>
 
       <TopBar />
@@ -79,7 +67,7 @@ const JoinGame = () => {
               length={GAME_CODE_LENGTH}
               value={gameCode}
               onChange={setGameCode}
-              onComplete={handleEnter}
+              onComplete={join}
               autoFocus
             />
           </FormField>
@@ -89,7 +77,7 @@ const JoinGame = () => {
           <Button text="Back" icon={<ArrowBackIcon />} link="/" type="clear" />
           <Button
             text="Enter Game"
-            type="yellow"
+            type="purple"
             onClick={handleEnter}
             icon={<ArrowForwardIcon />}
             disabled={!canSubmit}

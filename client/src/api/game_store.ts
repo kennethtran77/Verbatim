@@ -15,7 +15,21 @@ export interface ConjugationRaceView {
   correctAnswer: string;
   /** Result of this client's latest submission; seq increases with each one. */
   lastAnswer?: { correct: boolean; seq: number };
+  /** This client's most recent answers, oldest first, for the corrected-homework list. */
+  history: AnswerRecord[];
 }
+
+/** One submitted answer: the verb asked, what was typed, and the expected form. */
+export interface AnswerRecord {
+  seq: number;
+  verb: Verb;
+  input: string;
+  correct: boolean;
+  correctAnswer: string;
+}
+
+/** How many past answers the race keeps for display. */
+export const ANSWER_HISTORY_LIMIT = 5;
 
 /** Everything the game UI renders, derived from a join snapshot and the events after it. */
 export interface GameView {
@@ -28,7 +42,7 @@ export interface GameView {
 }
 
 /** A reply to this client's own submission, applied in order with server events. */
-export type AnswerAction = { name: 'local:answered'; correct: boolean; nextVerb: Verb };
+export type AnswerAction = { name: 'local:answered'; input: string; correct: boolean; correctAnswer: string; nextVerb: Verb };
 
 export type GameAction = ServerEvent | AnswerAction;
 
@@ -38,7 +52,7 @@ export const createInitialView = (snapshot: GameConnectionData): GameView => ({
   state: snapshot.state,
   counter: snapshot.counter,
   players: snapshot.initialPlayers,
-  conjugationRace: snapshot.conjugationRace && { ...snapshot.conjugationRace, correctAnswer: '' },
+  conjugationRace: snapshot.conjugationRace && { ...snapshot.conjugationRace, correctAnswer: '', history: [] },
 });
 
 const updateRace = (view: GameView, update: Partial<ConjugationRaceView>): GameView =>
@@ -76,6 +90,7 @@ export const reduceGame = (view: GameView, action: GameAction): GameView => {
           verbsCorrect: 0,
           verbsIncorrect: 0,
           correctAnswer: '',
+          history: [],
         },
       };
     case 'game:conjugationRace:leaderboardChange':
@@ -88,11 +103,23 @@ export const reduceGame = (view: GameView, action: GameAction): GameView => {
       const [{ correctAnswer, newVerbsIncorrect }] = action.args;
       return updateRace(view, { verbsIncorrect: newVerbsIncorrect, correctAnswer });
     }
-    case 'local:answered':
+    case 'local:answered': {
+      const race = view.conjugationRace;
+      if (!race) return view;
+      const seq = (race.lastAnswer?.seq ?? 0) + 1;
+      const record: AnswerRecord = {
+        seq,
+        verb: race.currentVerb,
+        input: action.input,
+        correct: action.correct,
+        correctAnswer: action.correctAnswer,
+      };
       return updateRace(view, {
         currentVerb: action.nextVerb,
-        lastAnswer: { correct: action.correct, seq: (view.conjugationRace?.lastAnswer?.seq ?? 0) + 1 },
+        lastAnswer: { correct: action.correct, seq },
+        history: [...race.history, record].slice(-ANSWER_HISTORY_LIMIT),
       });
+    }
     default:
       return view;
   }

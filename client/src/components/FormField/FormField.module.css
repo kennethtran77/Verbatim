@@ -15,29 +15,29 @@
 }
 
 .label {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1a1a1a;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .caps {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--main-colour);
+  letter-spacing: 0.1em;
+  color: var(--main-colour-ink);
 }
 
 .caption {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #888;
-  font-size: 13px;
+  color: var(--subtle);
+  font-size: 14px;
   margin-top: -4px;
 }
 
 .hint {
   margin: 0;
-  font-size: 13px;
-  color: #888;
+  font-size: 14px;
+  color: var(--subtle);
 }

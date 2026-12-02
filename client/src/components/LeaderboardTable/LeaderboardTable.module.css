@@ -1,16 +1,18 @@
 .header {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--main-colour);
+  gap: 8px;
+  padding: 4px 12px;
   margin-bottom: 16px;
+  background-color: var(--main-colour);
+  color: var(--ink-on-brand);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .headerIcon {
-  color: var(--main-colour);
+  font-size: 18px !important;
 }
 
 .colHeaders {
@@ -19,11 +21,11 @@
   align-items: center;
   gap: 12px;
   padding: 0 12px 8px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  color: #888;
-  border-bottom: 1px solid #EEEEEE;
+  color: var(--subtle);
+  border-bottom: 1.5px solid var(--line);
 }
 
 .colScore {
@@ -42,45 +44,53 @@
   align-items: center;
   gap: 12px;
   padding: 12px;
-  border-bottom: 1px solid #EEEEEE;
-  transition: background-color 200ms;
+  border-bottom: 1.5px solid var(--line-soft);
+  animation: rowIn var(--dur-slow) var(--ease-out) backwards;
 }
 
 .row:last-child {
   border-bottom: none;
 }
 
+/* Results arrive top to bottom. */
+.row:nth-child(2) { animation-delay: 40ms; }
+.row:nth-child(3) { animation-delay: 80ms; }
+.row:nth-child(4) { animation-delay: 120ms; }
+.row:nth-child(n + 5) { animation-delay: 160ms; }
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+  to   { opacity: 1; transform: none; }
+}
+
 .self {
-  background-color: rgba(255, 223, 112, 0.25);
-  border-radius: 8px;
+  background-color: #FFF1B8;
 }
 
 .rankBadge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background-color: #EEEEEE;
-  color: #555;
-  font-size: 13px;
+  width: 30px;
+  height: 30px;
+  background-color: var(--line-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 15px;
   font-weight: 700;
 }
 
 .rank1 {
-  background-color: var(--contrast-colour-alt);
-  color: #5a4500;
+  border-radius: 50%;
+  background-color: var(--contrast-colour);
 }
 
 .rank2 {
-  background-color: #D9D9D9;
-  color: #444;
+  background-color: var(--main-colour);
 }
 
 .rank3 {
-  background-color: #F2B27A;
-  color: #5a2e00;
+  background-color: var(--secondary-colour);
 }
 
 .avatar {
@@ -90,15 +100,15 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background-color: rgba(206, 130, 219, 0.25);
-  color: var(--main-colour);
+  background-color: var(--line-soft);
+  color: var(--ink);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .name {
-  font-size: 15px;
-  color: #1a1a1a;
+  font-size: 16px;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -109,14 +119,11 @@
 }
 
 .score {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
-}
-
-.self .score {
-  color: var(--main-colour);
 }
 
 .viewFull {
@@ -125,19 +132,17 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
+  min-height: 44px;
   margin-top: 12px;
-  padding: 12px;
   border: none;
   background-color: transparent;
-  color: var(--main-colour);
-  font-size: 14px;
+  color: var(--main-colour-ink);
+  font-size: 15px;
   font-weight: 700;
-  font-family: 'Inter', serif;
   cursor: pointer;
-  border-radius: 8px;
-  transition: background-color 200ms;
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 
 .viewFull:hover {
-  background-color: rgba(206, 130, 219, 0.08);
+  background-color: var(--line-soft);
 }

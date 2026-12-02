@@ -1,40 +1,46 @@
 .group {
   display: inline-flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: center;
 }
 
 .box {
-  width: 64px;
-  height: 80px;
+  width: 60px;
+  height: 72px;
   box-sizing: border-box;
   text-align: center;
+  font-family: var(--font-display);
   font-size: 36px;
-  font-weight: 800;
-  color: var(--main-colour);
-  font-family: 'Inter', serif;
+  font-weight: 700;
+  color: var(--ink);
   text-transform: uppercase;
-  background-color: white;
-  border: 1.5px solid rgba(206, 130, 219, 0.3);
-  border-radius: 12px;
+  background-color: var(--surface);
+  border: 2px solid #CFC3D6;
+  border-radius: 0;
   outline: none;
-  transition: 200ms;
-  caret-color: var(--main-colour);
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
+  caret-color: var(--main-colour-ink);
 }
 
 .box:hover {
-  border-color: var(--main-colour);
+  border-color: var(--ink);
 }
 
 .box:focus {
-  border-color: var(--main-colour);
-  box-shadow: 0 0 0 3px rgba(206, 130, 219, 0.18);
+  border-color: var(--ink);
+  background-color: #FFF6CF;
 }
 
 @media (max-width: 480px) {
+  .group {
+    gap: 6px;
+  }
+
   .box {
-    width: 52px;
-    height: 64px;
+    width: 44px;
+    height: 56px;
     font-size: 28px;
   }
 }

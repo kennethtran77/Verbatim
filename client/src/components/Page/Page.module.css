@@ -1,4 +1,12 @@
 .page {
   margin: 0 auto;
   box-sizing: border-box;
+  /* `backwards`, not `both`: a transform left on the page would trap fixed children such as the modal backdrop. */
+  animation: pageEnter var(--dur-base) var(--ease-out) backwards;
+}
+
+/* Every page arrives the same way: a short rise and fade. There is no exit animation. */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+  to   { opacity: 1; transform: none; }
 }

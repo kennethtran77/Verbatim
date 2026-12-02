@@ -7,11 +7,13 @@ type GameCodeInputProps = {
   onChange: (value: string) => void;
   onComplete?: (value: string) => void;
   autoFocus?: boolean;
+  /** Given to the first box, so a label can point at the input. */
+  id?: string;
 };
 
 const normalize = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-const GameCodeInput = ({ length = 4, value, onChange, onComplete, autoFocus = false }: GameCodeInputProps) => {
+const GameCodeInput = ({ length = 4, value, onChange, onComplete, autoFocus = false, id }: GameCodeInputProps) => {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
   const emit = (next: string) => {
@@ -71,6 +73,7 @@ const GameCodeInput = ({ length = 4, value, onChange, onComplete, autoFocus = fa
       {Array.from({ length }).map((_, i) => (
         <input
           key={i}
+          id={i === 0 ? id : undefined}
           ref={(el) => { refs.current[i] = el; }}
           className={styles.box}
           type="text"

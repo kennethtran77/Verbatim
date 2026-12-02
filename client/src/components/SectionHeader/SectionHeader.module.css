@@ -1,24 +1,25 @@
+/* A label bar, borrowed from the logo's lilac bar. */
 .header {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  padding: 4px 12px;
+  background-color: var(--main-colour);
+  color: var(--ink-on-brand);
 }
 
 .iconCircle {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background-color: rgba(206, 130, 219, 0.18);
-  color: var(--main-colour);
+}
+
+.iconCircle :global(svg) {
+  font-size: 18px;
 }
 
 .title {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--main-colour);
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
 }

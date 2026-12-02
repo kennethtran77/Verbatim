@@ -32,8 +32,8 @@ const GameEndPage = ({ leaderboard, playerName, gameSettings, playerCount }: Gam
 
   return (
     <Page maxWidth={880} padding="40px 48px 48px">
-      <TopBar />
       <Stack gap={28}>
+        <TopBar />
         <PageHeading
           icon={<EmojiEventsIcon />}
           title="Game Over"

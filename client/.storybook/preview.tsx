@@ -21,7 +21,7 @@ const preview: Preview = {
     backgrounds: {
       default: 'verbatim',
       values: [
-        { name: 'verbatim', value: '#F4F4F4' },
+        { name: 'verbatim', value: '#FAF7F1' },
         { name: 'white', value: '#FFFFFF' },
         { name: 'dark', value: '#1a1a1a' },
       ],

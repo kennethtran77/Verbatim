@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameConnectionData } from '@verbatim/shared/game';
 import type { Verb } from '@verbatim/shared/conjugation_race';
-import { createGameStore, createInitialView, GameAction, reduceGame } from '../../src/api/game_store';
+import { ANSWER_HISTORY_LIMIT, createGameStore, createInitialView, GameAction, reduceGame } from '../../src/api/game_store';
 
 const verb = (infinitive: string): Verb => ({
   infinitive, tense: { value: 'PRESENT', display: 'Présent' }, subject: 'je', pronominal: false,
@@ -28,7 +28,7 @@ describe('game store', () => {
       { name: 'game:conjugationRace:gameStart', args: [verb('être')] },
       { name: 'game:conjugationRace:verbsSeenChange', args: [2] },
       { name: 'game:conjugationRace:verbsIncorrectChange', args: [{ correctAnswer: 'suis', newVerbsIncorrect: 1 }] },
-      { name: 'local:answered', correct: false, nextVerb: verb('avoir') },
+      { name: 'local:answered', input: 'sui', correct: false, correctAnswer: 'suis', nextVerb: verb('avoir') },
       { name: 'game:conjugationRace:leaderboardChange', args: [[{ playerName: 'Lime', score: 1 }, { playerName: 'Kiwi', score: 0 }]] },
     ]);
 
@@ -41,6 +41,7 @@ describe('game store', () => {
       verbsIncorrect: 1,
       correctAnswer: 'suis',
       lastAnswer: { correct: false, seq: 1 },
+      history: [{ seq: 1, verb: verb('être'), input: 'sui', correct: false, correctAnswer: 'suis' }],
       leaderboard: [{ playerName: 'Lime', score: 1 }, { playerName: 'Kiwi', score: 0 }],
     });
   });
@@ -62,12 +63,27 @@ describe('game store', () => {
     });
     expect(view.conjugationRace).toMatchObject({ verbsCorrect: 3, correctAnswer: '' });
     expect(view.conjugationRace!.lastAnswer).toBeUndefined();
+    expect(view.conjugationRace!.history).toEqual([]);
   });
 
   it('records each answer separately, even with the same expected answer', () => {
-    const wrong: GameAction = { name: 'local:answered', correct: false, nextVerb: verb('être') };
+    const wrong: GameAction = { name: 'local:answered', input: '', correct: false, correctAnswer: 'suis', nextVerb: verb('être') };
     const view = replay([{ name: 'game:conjugationRace:gameStart', args: [verb('être')] }, wrong, wrong]);
     expect(view.conjugationRace!.lastAnswer).toEqual({ correct: false, seq: 2 });
+    expect(view.conjugationRace!.history.map(r => r.seq)).toEqual([1, 2]);
+  });
+
+  it('keeps each answer with the verb it answered, and only the most recent few', () => {
+    const answers: GameAction[] = Array.from({ length: ANSWER_HISTORY_LIMIT + 2 }, (_, i) => ({
+      name: 'local:answered', input: `in${i}`, correct: i % 2 === 0, correctAnswer: `ok${i}`, nextVerb: verb(`v${i + 1}`),
+    }));
+    const view = replay([{ name: 'game:conjugationRace:gameStart', args: [verb('v0')] }, ...answers]);
+    const history = view.conjugationRace!.history;
+
+    expect(history).toHaveLength(ANSWER_HISTORY_LIMIT);
+    expect(history[0]).toEqual({ seq: 3, verb: verb('v2'), input: 'in2', correct: true, correctAnswer: 'ok2' });
+    expect(history[ANSWER_HISTORY_LIMIT - 1].verb).toEqual(verb(`v${ANSWER_HISTORY_LIMIT + 1}`));
+    expect(view.conjugationRace!.currentVerb).toEqual(verb(`v${ANSWER_HISTORY_LIMIT + 2}`));
   });
 
   it('notifies subscribers only when the view changes', () => {

@@ -1,0 +1,32 @@
+.note {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 20px;
+  background-color: #FFE68A;
+  color: var(--ink);
+  transform: rotate(2deg);
+  box-shadow: 3px 6px 12px -8px rgba(60, 40, 0, 0.45);
+}
+
+.time,
+.urgent {
+  display: inline-block;
+  min-width: 3ch;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.urgent {
+  color: var(--red-pen);
+  animation: wobble var(--dur-slow) var(--ease-in-out);
+}
+
+@keyframes wobble {
+  0%   { transform: rotate(0deg); }
+  30%  { transform: rotate(-6deg) scale(1.06); }
+  65%  { transform: rotate(4deg); }
+  100% { transform: rotate(0deg); }
+}

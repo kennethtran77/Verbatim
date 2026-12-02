@@ -15,6 +15,8 @@ export interface Verb {
 /** The server's reply to a submitted answer. */
 export interface AnswerResult {
   correct: boolean;
+  /** The expected form of the verb that was answered, so the client can show a correction. */
+  correctAnswer: string;
   nextVerb: Verb;
 }
 

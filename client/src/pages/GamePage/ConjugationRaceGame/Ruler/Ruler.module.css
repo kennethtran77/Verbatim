@@ -1,0 +1,50 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ruler {
+  position: relative;
+  height: 30px;
+  border: 1.5px solid #6B5A2E;
+  border-radius: 3px;
+  background-color: #FFF6D6;
+  background-image:
+    repeating-linear-gradient(90deg, #6B5A2E 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, #6B5A2E 0 1px, transparent 1px 50px);
+  background-size: 100% 9px, 100% 16px;
+  background-repeat: repeat-x;
+  box-shadow: 0 4px 10px -6px rgba(60, 40, 20, 0.4);
+}
+
+.fill {
+  position: absolute;
+  left: 0;
+  top: 17px;
+  bottom: 0;
+  width: var(--progress);
+  background-color: rgba(75, 39, 121, 0.85);
+  transition: width 1s linear;
+}
+
+.pencil {
+  position: absolute;
+  top: -18px;
+  left: calc(var(--progress) - 9px);
+  transition: left 1s linear;
+}
+
+.pencil path {
+  fill: var(--contrast-colour);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

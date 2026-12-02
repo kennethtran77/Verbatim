@@ -25,7 +25,7 @@ const LeaderboardTable = ({ leaderboard, playerName, topN = 5 }: LeaderboardTabl
     <Card padding="24px">
       <header className={styles.header}>
         <EmojiEventsIcon className={styles.headerIcon} />
-        <span className="uppercase">Leaderboard</span>
+        <span>Leaderboard</span>
       </header>
 
       <div className={styles.colHeaders}>

@@ -1,61 +1,114 @@
+/* Flat, square-cornered blocks cut from the logo. Filled buttons slide like the logo's bar. */
 .button {
-  background-color: transparent;
-  color: black;
-  text-decoration: none;
-  box-sizing: border-box;
-  border: 2px solid transparent;
-  border-radius: 15px;
-  padding: 10px 20px;
-  transition: 200ms;
-  cursor: pointer;
+  position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 22px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+.button :global(svg) {
+  font-size: 20px;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .alignLeft { justify-content: flex-start; }
 .alignCenter { justify-content: center; }
 .alignRight { justify-content: flex-end; }
 
-.purple-outline {
-  border-color: var(--main-colour);
-}
-
+/* Primary */
 .purple {
   background-color: var(--main-colour);
+  color: var(--ink-on-brand);
 }
 
-.purple:hover, .purple-outline:hover {
-  background-color: var(--main-colour-alt);
+/* The logo's triangle, for the one hero call to action */
+.accented {
+  padding-right: 54px;
 }
 
-.purple:active, .purple-outline:active {
-  background-color: var(--main-colour-alt2);
+.triangle {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  margin-top: -10px;
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-bottom: 19px solid var(--contrast-colour);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
+/* Secondary fill */
 .yellow {
   background-color: var(--contrast-colour);
+  color: var(--ink);
 }
 
-.yellow:hover {
-  background-color: var(--contrast-colour-alt);
+.purple:hover:not(.disabled),
+.yellow:hover:not(.disabled) {
+  transform: translateX(5px);
 }
 
-.yellow:active {
-  background-color: var(--contrast-colour-alt2);
+.accented:hover:not(.disabled) .triangle {
+  transform: rotate(40deg);
 }
 
-.clear:hover {
-  color: white;
-  background-color: var(--main-colour);
+.purple:active:not(.disabled),
+.yellow:active:not(.disabled) {
+  transform: translateX(2px);
 }
 
-.clear:active {
-  color: white;
-  background-color: var(--main-colour-alt);
+/* Outline */
+.white,
+.purple-outline {
+  border-color: var(--ink);
+  background-color: transparent;
+}
+
+.white:hover:not(.disabled),
+.purple-outline:hover:not(.disabled) {
+  background-color: var(--line-soft);
+}
+
+/* Quiet */
+.clear {
+  padding: 0 14px;
+  font-weight: 500;
+  color: var(--main-colour-ink);
+}
+
+.clear:hover:not(.disabled) {
+  background-color: var(--line-soft);
 }
 
 .disabled {
-  background-color: rgb(200, 200, 200) !important;
-  color: black !important;
+  background-color: #E4E0E6 !important;
+  border-color: transparent !important;
+  color: #6F6676 !important;
   cursor: not-allowed;
+}
+
+.disabled .triangle {
+  border-bottom-color: #C9C3CC;
 }

@@ -1,103 +1,138 @@
-:root {
-  --ellipse-width: 245px;
-  --ellipse-height: 242px;
-  --ellipse-left: 331px;
-  --ellipse-top: 12px;
-
-  --rectangle-width: 465px;
-  --rectangle-height: 128px;
-  --rectangle-left: 41px;
-  --rectangle-top: 142px;
-
-  --triangle-border-left-right: 110px;
-  --triangle-border-bottom: 181.865334px;
-  --triangle-left: 383px;
-  --triangle-top: 180px;
-  --triangle-size: 210px;
-
-  --font-size: 24px;
-  --line-height: 58px;
-  --font-padding-left: 50px;
-
+/* Hero logo. Drawn at 500×330 and scaled as a whole on narrow screens. */
+.big {
   --scale: 1;
-  --left-unpad: 0px;
-  margin-left: 10px;
-  margin-top: 10px;
+  position: relative;
+  width: calc(500px * var(--scale));
+  height: calc(330px * var(--scale));
+  flex-shrink: 0;
 }
 
-.logo {
-  width: calc(600px / var(--scale));
-  height: calc(400px / var(--scale));
-}
-
-#ellipse {
+.bigInner {
   position: absolute;
-  width: calc(var(--ellipse-width) / var(--scale));
-  height: calc(var(--ellipse-height) / var(--scale));
-  top: calc(var(--ellipse-top) / var(--scale));
-  left: calc((var(--ellipse-left) / var(--scale)) - (var(--left-unpad) / 1.5));
+  top: 0;
+  left: 0;
+  width: 500px;
+  height: 330px;
+  transform: scale(var(--scale));
+  transform-origin: top left;
+}
+
+.circle,
+.bar,
+.triangle {
+  position: absolute;
+  box-sizing: border-box;
+  transition: transform var(--dur-slow) var(--ease-out);
+  /* `backwards` hands transform back to the hover rules once the entrance ends. */
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: backwards;
+}
+
+.circle {
+  left: 270px;
+  top: 0;
+  width: 205px;
+  height: 203px;
   border-radius: 50%;
-
-  background: var(--secondary-colour);
-  transition: 200ms;
+  background-color: var(--secondary-colour);
+  animation-name: circleIn;
 }
 
-#ellipse:hover {
-  transform: scale(1.25);
-}
-
-#rectangle {
-  position: absolute;
-  width: calc((var(--rectangle-width) / var(--scale)) - var(--left-unpad));
-  height: calc(var(--rectangle-height) / var(--scale));
-  top: calc(var(--rectangle-top) / var(--scale));
-  left: calc(var(--rectangle-left) / var(--scale));
-  font-size: calc(var(--font-size) / var(--scale));
-  line-height: calc(var(--line-height) / var(--scale));
-  padding-left: calc(var(--font-padding-left) / var(--scale));
-
-  background: var(--main-colour);
-  color: #000000;
+.bar {
+  left: 0;
+  top: 110px;
+  width: 400px;
+  height: 108px;
+  padding-left: 40px;
+  display: flex;
+  align-items: center;
+  background-color: var(--main-colour);
+  color: var(--ink-on-brand);
+  font-family: var(--font-display);
   font-weight: 700;
-  box-sizing: border-box;
-  transition: 200ms;
+  font-size: 52px;
+  letter-spacing: -0.5px;
+  animation-name: barIn;
+  animation-delay: 80ms;
 }
 
-#rectangle:hover {
-  transform: translateX(20px);
+.triangle {
+  left: 314px;
+  top: 142px;
+  width: 0;
+  height: 0;
+  border-left: 92px solid transparent;
+  border-right: 92px solid transparent;
+  border-bottom: 152px solid var(--contrast-colour);
+  animation-name: triangleIn;
+  animation-delay: 160ms;
 }
 
-#triangle {
-  position: absolute;
-  width: calc(var(--triangle-size) / var(--scale));
-  height: calc(var(--triangle-size) / var(--scale));
-  left: calc((var(--triangle-left) / var(--scale)) - var(--left-unpad));
-  top: calc(var(--triangle-top) / var(--scale));
-  border-left: calc(var(--triangle-border-left-right) / var(--scale)) solid transparent;
-  border-right: calc(var(--triangle-border-left-right) / var(--scale)) solid transparent;
-  border-bottom: calc(var(--triangle-border-bottom) / var(--scale)) solid var(--contrast-colour);
-  box-sizing: border-box;
-  transition: 200ms;
+.circle:hover { transform: scale(1.15); }
+.bar:hover { transform: translateX(18px); }
+.triangle:hover { transform: rotate(40deg); }
+
+/* Entrance: each shape arrives with the move it makes on hover. */
+@keyframes circleIn {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: none; }
 }
 
-#triangle:hover {
-  transform: rotate(40deg);
+@keyframes barIn {
+  from { opacity: 0; transform: translateX(-40px); }
+  to   { opacity: 1; transform: none; }
 }
 
-/* Small logo */
-.small {
-  --scale: 2;
-  --left-unpad: calc((var(--rectangle-width) / var(--scale)) / 1.4);
+@keyframes triangleIn {
+  from { opacity: 0; transform: rotate(-40deg); }
+  to   { opacity: 1; transform: none; }
 }
 
-/* Tiny logo (for top bars) */
+@media (max-width: 560px) {
+  .big { --scale: 0.62; }
+}
+
+/* Top-bar logo */
 .tiny {
-  --scale: 6;
-  --left-unpad: calc((var(--rectangle-width) / var(--scale)) / 1.4);
+  position: relative;
+  width: 172px;
+  height: 52px;
+  flex-shrink: 0;
 }
 
-@media only screen and (max-width: 600px) {
-  :root {
-    --scale: 1.5;
-  }
+.tinyCircle {
+  position: absolute;
+  left: 104px;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: var(--secondary-colour);
+}
+
+.tinyBar {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  height: 30px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  background-color: var(--main-colour);
+  color: var(--ink-on-brand);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.tinyTriangle {
+  position: absolute;
+  left: 118px;
+  top: 22px;
+  width: 0;
+  height: 0;
+  border-left: 18px solid transparent;
+  border-right: 18px solid transparent;
+  border-bottom: 30px solid var(--contrast-colour);
 }

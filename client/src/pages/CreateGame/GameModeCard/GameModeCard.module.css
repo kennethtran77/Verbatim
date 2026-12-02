@@ -3,25 +3,29 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border: 1.5px solid rgba(206, 130, 219, 0.3);
-  border-radius: 12px;
-  background-color: white;
+  border: 1.5px solid var(--line);
+  border-radius: 0;
+  background-color: var(--surface);
+  color: var(--ink);
   cursor: pointer;
-  transition: 200ms;
+  transition: border-color var(--dur-base) var(--ease-out);
   text-align: left;
-  font-family: 'Inter', serif;
   width: 100%;
   box-sizing: border-box;
 }
 
 .card:hover:not(.selected) {
-  border-color: var(--main-colour);
-  background-color: rgba(206, 130, 219, 0.04);
+  border-color: var(--ink);
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .selected {
-  background-color: rgba(206, 130, 219, 0.12);
-  border-color: var(--main-colour);
+  border-color: var(--ink);
+  border-width: 2px;
 }
 
 .icon {
@@ -30,16 +34,15 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
-  background-color: rgba(206, 130, 219, 0.18);
-  color: var(--main-colour);
+  background-color: var(--line-soft);
+  color: var(--ink);
   flex-shrink: 0;
-  transition: 200ms;
+  transition: background-color var(--dur-base) var(--ease-out);
 }
 
 .selected .icon {
   background-color: var(--main-colour);
-  color: white;
+  color: var(--ink-on-brand);
 }
 
 .body {
@@ -51,14 +54,14 @@
 }
 
 .name {
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 17px;
   font-weight: 700;
-  color: #1a1a1a;
 }
 
 .description {
-  font-size: 13px;
-  color: #666;
+  font-size: 14px;
+  color: var(--muted);
   line-height: 1.4;
 }
 
@@ -68,8 +71,7 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
-  background-color: var(--main-colour);
-  color: white;
+  background-color: var(--ink);
+  color: var(--surface);
   flex-shrink: 0;
 }

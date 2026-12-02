@@ -4,31 +4,28 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  border: 1.5px solid;
-  background-color: white;
+  background-color: var(--line-soft);
+  color: var(--ink);
 }
 
 .badge > svg {
   font-size: 22px;
 }
 
+/* Each mood takes one of the logo's shapes. */
 .indicatif {
-  color: var(--main-colour);
-  border-color: var(--main-colour);
+  border-radius: 50%;
 }
 
 .conditionnel {
-  color: var(--main-colour);
-  border-color: var(--main-colour);
+  border-radius: 0;
 }
 
 .subjonctif {
-  color: var(--main-colour);
-  border-color: var(--main-colour);
+  border-radius: 50% 50% 0 0;
 }
 
 .imperatif {
-  color: var(--contrast-colour-alt2);
-  border-color: var(--contrast-colour-alt2);
+  border-radius: 0;
+  background-color: var(--contrast-colour);
 }

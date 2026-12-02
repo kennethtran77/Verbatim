@@ -13,16 +13,34 @@ type ButtonProps = {
   onClick?: MouseEventHandler<HTMLElement>;
   link?: string;
   tooltip?: string;
+  /** `purple` is the primary action; `yellow` a secondary fill; `white`/`purple-outline` an outline; `clear` a quiet text button. */
   type?: 'yellow' | 'purple' | 'white' | 'purple-outline' | 'clear';
   disabled?: boolean;
   stopPropogation?: boolean;
   align?: 'left' | 'center' | 'right';
+  /** Adds the logo's yellow triangle, which turns on hover. Keep it for the one hero call to action. */
+  accent?: boolean;
 };
 
 const ALIGN_CLASS = { left: styles.alignLeft, center: styles.alignCenter, right: styles.alignRight } as const;
 
-const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link, tooltip, disabled = false, type = 'clear', stopPropogation = false, align = 'left' }: ButtonProps) => {
-  const buttonClass = `${styles.button} ${styles[type]} ${disabled && styles.disabled} ${styles[className]} ${ALIGN_CLASS[align]}`;
+const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link, tooltip, disabled = false, type = 'clear', stopPropogation = false, align = 'left', accent = false }: ButtonProps) => {
+  const buttonClass = [
+    styles.button,
+    styles[type],
+    accent ? styles.accented : '',
+    disabled ? styles.disabled : '',
+    styles[className] ?? '',
+    ALIGN_CLASS[align],
+  ].filter(Boolean).join(' ');
+
+  const content = (
+    <>
+      {icon}
+      <span>{text}</span>
+      {accent && <span className={styles.triangle} aria-hidden="true" />}
+    </>
+  );
 
   return link ? (
     <Link
@@ -30,7 +48,6 @@ const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link
       id={styles[id]}
       to={link}
       style={style}
-      role="button"
       onClick={e => {
         if (stopPropogation) {
           e.stopPropagation();
@@ -38,16 +55,16 @@ const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link
       }}
       title={tooltip}
     >
-      {icon} {text}
+      {content}
     </Link>
   )
   : (
-    <span
+    <button
+      type="button"
       className={buttonClass}
       id={styles[id]}
       style={style}
-      role="button"
-      tabIndex={0}
+      disabled={disabled}
       onClick={e => {
         if (stopPropogation) {
           e.stopPropagation();
@@ -59,8 +76,8 @@ const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link
       }}
       title={tooltip}
     >
-      {icon} {text}
-    </span>
+      {content}
+    </button>
   );
 };
 

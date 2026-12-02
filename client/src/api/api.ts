@@ -45,7 +45,7 @@ const initApi = (eventHandler: EventHandler): IApi => {
         setReady: () => { void eventHandler.emit('game:setReady'); },
         async submitAnswer(answer) {
           const res = await eventHandler.emit('game:conjugationRace:submitAnswer', answer);
-          if (res.data) store!.dispatch({ name: 'local:answered', ...res.data });
+          if (res.data) store!.dispatch({ name: 'local:answered', input: answer, ...res.data });
         },
         close: unsubscribe,
       };

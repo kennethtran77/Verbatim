@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch';
-import DownloadIcon from '@mui/icons-material/Download';
 import VideogameAssetIcon from '@mui/icons-material/VideogameAsset';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import GroupIcon from '@mui/icons-material/Group';
@@ -14,7 +13,6 @@ import Button from "../../components/Button/Button";
 import Card from "../../components/Card/Card";
 import FormField from "../../components/FormField/FormField";
 import TopBar from "../../components/TopBar/TopBar";
-import TopBarBadge from "../../components/TopBarBadge/TopBarBadge";
 import Modal from "../../components/Modal/Modal";
 import Page from "../../components/Page/Page";
 import PageHeading from "../../components/PageHeading/PageHeading";
@@ -103,9 +101,9 @@ const CreateGame = () => {
     <Page>
       <Modal active={Boolean(modalMessage.length)} onClose={() => setModalMessage('')}>{modalMessage}</Modal>
 
-      <TopBar right={<TopBarBadge icon={<DownloadIcon fontSize="small" />} label="Game Lobby" />} />
-
       <Stack gap={28}>
+        <TopBar />
+
         <PageHeading
           title="Create Game"
           subtitle="Set up your game and invite players to join."
@@ -167,7 +165,7 @@ const CreateGame = () => {
 
         <Cluster justify="center" gap={16}>
           <Button text="Back" icon={<ArrowBackIcon />} link="/" type="clear" />
-          <Button text="Create Game" type="yellow" onClick={handleCreateGame} icon={<RocketLaunchIcon />} />
+          <Button text="Create Game" type="purple" onClick={handleCreateGame} icon={<RocketLaunchIcon />} />
         </Cluster>
       </Stack>
     </Page>

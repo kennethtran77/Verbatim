@@ -1,0 +1,62 @@
+.slip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+  background-color: #FFFEFB;
+  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.12), 3px 8px 20px -12px rgba(43, 34, 51, 0.3);
+  transform: rotate(-0.6deg);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 30px;
+}
+
+.label {
+  width: 64px;
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.marks {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.marks path {
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 40;
+  animation: drawStroke var(--dur-slow) var(--ease-out) backwards;
+}
+
+/* Only a newly added mark mounts, so only it draws. */
+@keyframes drawStroke {
+  from { stroke-dashoffset: 40; }
+  to   { stroke-dashoffset: 0; }
+}
+
+.ink path {
+  stroke: #4B2779;
+}
+
+.red path {
+  stroke: var(--red-pen);
+}
+
+.count {
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hand {
+  font-family: var(--font-hand);
+  font-size: 25px;
+  color: #4B2779;
+}

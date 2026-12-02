@@ -1,28 +1,19 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import DownloadIcon from '@mui/icons-material/Download';
-import GroupIcon from '@mui/icons-material/Group';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import VideogameAssetIcon from '@mui/icons-material/VideogameAsset';
-import ScheduleIcon from '@mui/icons-material/Schedule';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
-import CheckBoxIcon from '@mui/icons-material/CheckBox';
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import LogoutIcon from '@mui/icons-material/Logout';
 
 import Button from "../../../components/Button/Button";
 import Card from "../../../components/Card/Card";
+import Cluster from "../../../components/Cluster/Cluster";
 import Page from "../../../components/Page/Page";
 import PageHeading from "../../../components/PageHeading/PageHeading";
+import SectionHeader from "../../../components/SectionHeader/SectionHeader";
+import Sidebar from "../../../components/Sidebar/Sidebar";
+import Stack from "../../../components/Stack/Stack";
 import TopBar from "../../../components/TopBar/TopBar";
 import TopBarBadge from "../../../components/TopBarBadge/TopBarBadge";
-import SectionHeader from "../../../components/SectionHeader/SectionHeader";
-import SummaryRow from "../../../components/SummaryRow/SummaryRow";
-import Stack from "../../../components/Stack/Stack";
-import Cluster from "../../../components/Cluster/Cluster";
-import Sidebar from "../../../components/Sidebar/Sidebar";
-import Columns from "../../../components/Columns/Columns";
+import NotebookPaper from "../ConjugationRaceGame/NotebookPaper/NotebookPaper";
 
 import styles from './GameLobby.module.css';
 import { GamePlayer } from "../../../api/game_store";
@@ -40,149 +31,144 @@ type GameLobbyProps = {
   onReady: () => void;
 };
 
-const PlayerCard = ({ player, isSelf }: { player: GamePlayer; isSelf: boolean }) => {
-  const initial = player.username.charAt(0).toUpperCase();
-  return (
-    <div className={styles.playerCard}>
-      <div className={styles.avatar}>{initial}</div>
-      <span className={styles.playerName}>
-        {player.username}{isSelf && ' (Me)'}
+/** Players take the logo's shapes and colours in turn. */
+const AVATAR_STYLES = [styles.avatarCircle, styles.avatarSquare, styles.avatarArch];
+
+const PlayerRow = ({ player, isSelf, index }: { player: GamePlayer; isSelf: boolean; index: number }) => (
+  <li className={styles.player}>
+    <span className={`${styles.avatar} ${AVATAR_STYLES[index % AVATAR_STYLES.length]}`} aria-hidden="true">
+      {player.username.charAt(0).toUpperCase()}
+    </span>
+    <span className={styles.playerName}>
+      {player.username}{isSelf && ' (You)'}
+    </span>
+    {player.ready ? (
+      <span className={styles.ready}>
+        <svg className={styles.readyTick} width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 12l5 5L20 6" />
+        </svg>
+        Ready
       </span>
-      {player.ready && (
-        <span className={styles.readyBadge}>
-          <CheckCircleIcon fontSize="small" />
-          <span>Ready</span>
-        </span>
-      )}
-    </div>
-  );
-};
+    ) : (
+      <span className={styles.notReady}>Not ready</span>
+    )}
+  </li>
+);
 
 const GameLobby = ({ gameSettings, gameState, gameCode, playerId, players, timeToStart, onReady }: GameLobbyProps) => {
   const isSelfReady: boolean = players.find(p => p.id === playerId)?.ready ?? false;
-
   const shareUrl = useMemo(() => `${window.location.origin}/join/${gameCode}`, [gameCode]);
+  const [copied, setCopied] = useState(false);
 
-  const copy = (text: string) => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).catch(() => {});
-    }
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copyLink = () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(shareUrl).then(() => setCopied(true), () => {});
   };
 
-  const headingText = gameState === 'waiting' ? 'Waiting for players...' : `Starting in ${timeToStart}`;
+  const modeName = getGameModeName(gameSettings.mode);
+  const openSeats = Math.max(0, gameSettings.maxPlayers - players.length);
 
-  const modeDisplay = getGameModeName(gameSettings.mode);
-  const firstTenseDisplay = gameSettings.tenses[0]?.display ?? '—';
-  const overflowTenses = Math.max(0, gameSettings.tenses.length - 1);
+  // Each new countdown number remounts, so it drops in.
+  const title = gameState === 'waiting'
+    ? 'Waiting for players…'
+    : <>Starting in <span key={timeToStart} className={styles.countdown}>{timeToStart}</span></>;
 
   return (
-    <Page>
-      <TopBar right={<TopBarBadge icon={<DownloadIcon fontSize="small" />} label="Game Lobby" />} />
-
-      <Stack gap={28}>
-        <PageHeading
-          icon={<GroupIcon />}
-          title={headingText}
-          subtitle="Share the game code to invite others!"
+    <Page maxWidth={1160} padding="24px 40px 56px">
+      <Stack gap={32}>
+        <TopBar
+          right={
+            <Cluster gap={16}>
+              <TopBarBadge icon={<VideogameAssetIcon fontSize="small" />} label={modeName} />
+              <Button text="Leave" link="/" type="clear" />
+            </Cluster>
+          }
         />
 
-        <Sidebar sideWidth="300px" contentMin="60%" gap={24}>
-        <Card as="section" padding={28}>
-          <Columns ratios={[1, 1.4]} gap={24} minWidth="240px">
-            <Stack gap={12}>
-              <div className={styles.playersHeader}>
-                PLAYERS ({players.length}/{gameSettings.maxPlayers})
-              </div>
-              <Stack gap={8}>
-                {players.map((p) => (
-                  <PlayerCard
-                    key={p.id}
-                    player={p}
-                    isSelf={p.id === playerId}
-                  />
-                ))}
+        <div className={styles.heading}>
+          <PageHeading
+            title={title}
+            subtitle="Share the code. The game starts when everyone is ready."
+          />
+        </div>
+
+        <Sidebar sideWidth="320px" contentMin="60%" gap={32}>
+          <Stack gap={32}>
+            <section className={styles.codeSection} aria-label="Game code">
+              <Stack gap={12}>
+                <SectionHeader icon={<VideogameAssetIcon />} title="Game code" />
+                <div className={styles.codeTiles} aria-label={gameCode.split('').join(' ')}>
+                  {gameCode.split('').map((char, i) => (
+                    <span key={i} className={styles.codeTile} aria-hidden="true">{char}</span>
+                  ))}
+                </div>
               </Stack>
-            </Stack>
-
-            <Stack gap={16} className={styles.codeCol}>
-              <Stack gap={12} className={styles.codeBlock}>
-                <div className={styles.codeLabel}>GAME CODE</div>
-                <Cluster justify="space-between" gap={12}>
-                  <div className={styles.codeText}>{gameCode}</div>
-                  <button type="button" className={styles.copyButton} onClick={() => copy(gameCode)}>
-                    <ContentCopyIcon fontSize="small" />
-                    <span>Copy</span>
-                  </button>
-                </Cluster>
-              </Stack>
-
-              <div className={styles.divider}>
-                <span>or</span>
-              </div>
-
-              <Stack gap={10} className={styles.shareBlock}>
-                <div className={styles.shareLabel}>Share the link</div>
-                <Cluster gap={8} className={styles.shareInput} wrap={false}>
-                  <span className={styles.shareUrl}>{shareUrl}</span>
-                  <button type="button" className={styles.copyIconButton} onClick={() => copy(shareUrl)} aria-label="Copy link">
-                    <ContentCopyIcon fontSize="small" />
-                  </button>
-                </Cluster>
-              </Stack>
-            </Stack>
-          </Columns>
-        </Card>
-
-        <Stack gap={16}>
-          <Card padding={24}>
-            <Stack gap={8}>
-              <SectionHeader icon={<VideogameAssetIcon />} title="Game Settings" />
-              <Stack gap={0}>
-                <SummaryRow icon={<VideogameAssetIcon />} value={modeDisplay} />
-                <SummaryRow
-                  icon={<ScheduleIcon />}
-                  value={formatDurationShort(gameSettings.duration)}
-                  label="Game Duration"
+              <div className={styles.share}>
+                <Button
+                  text={copied ? 'Link copied' : 'Copy invite link'}
+                  icon={<ContentCopyIcon />}
+                  type="white"
+                  align="center"
+                  onClick={copyLink}
                 />
-                <SummaryRow
-                  icon={<GroupIcon />}
-                  value={gameSettings.maxPlayers}
-                  label="Max Players"
-                />
-                <SummaryRow
-                  icon={<MenuBookIcon />}
-                  value={firstTenseDisplay}
-                  label="Tenses"
-                  trailing={overflowTenses > 0 && (
-                    <span className={styles.morePill}>+{overflowTenses} more</span>
+                <span className={styles.shareUrl}>{shareUrl}</span>
+              </div>
+            </section>
+
+            <Card as="section" padding="22px 24px">
+              <Stack gap={14}>
+                <div className={styles.playersHeader}>
+                  <h2>Players</h2>
+                  <span>{players.length} of {gameSettings.maxPlayers}</span>
+                </div>
+                <ul className={styles.players}>
+                  {players.map((p, i) => (
+                    <PlayerRow key={p.id} player={p} isSelf={p.id === playerId} index={i} />
+                  ))}
+                  {openSeats > 0 && (
+                    <li className={`${styles.player} ${styles.openSeat}`}>
+                      <span className={styles.openAvatar} aria-hidden="true" />
+                      {openSeats === 1 ? '1 open seat' : `${openSeats} open seats`}
+                    </li>
                   )}
-                />
+                </ul>
               </Stack>
-            </Stack>
-          </Card>
-
-          <Stack gap={10} className={styles.callout}>
-            <Cluster gap={8} className={styles.calloutHeader}>
-              <span>When everyone is ready</span>
-            </Cluster>
-            <p className={styles.calloutText}>
-              The game will begin automatically once all players are ready.
-            </p>
-            <Button
-              text={isSelfReady ? "Ready!" : "I'm Ready!"}
-              type="yellow"
-              icon={isSelfReady ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />}
-              disabled={isSelfReady}
-              onClick={onReady}
-              align="center"
-            />
+            </Card>
           </Stack>
-        </Stack>
-      </Sidebar>
 
-        <Cluster justify="center">
-          <Button text="Leave Lobby" link="/" icon={<LogoutIcon />} type="purple" />
-        </Cluster>
+          <Stack gap={24}>
+            <Card as="section" padding={0}>
+              <NotebookPaper className={styles.modeStrip} lineGap={22} margin={30} />
+              <div className={styles.settings}>
+                <h2 className={styles.modeBar}>{modeName}</h2>
+                <dl className={styles.settingsList}>
+                  <dt>Duration</dt>
+                  <dd>{formatDurationShort(gameSettings.duration)}</dd>
+                  <dt>Max players</dt>
+                  <dd>{gameSettings.maxPlayers}</dd>
+                  <dt>Tenses</dt>
+                  <dd>{gameSettings.tenses.map(t => t.display).join(', ') || '—'}</dd>
+                </dl>
+              </div>
+            </Card>
+
+            <Stack gap={12}>
+              <p className={styles.readyText}>The countdown starts once every player is ready.</p>
+              <Button
+                text={isSelfReady ? "You're ready" : "I'm ready"}
+                type="purple"
+                disabled={isSelfReady}
+                onClick={onReady}
+              />
+            </Stack>
+          </Stack>
+        </Sidebar>
       </Stack>
     </Page>
   );

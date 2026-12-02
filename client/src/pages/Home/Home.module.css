@@ -1,17 +1,194 @@
-nav {
+.layout {
   display: flex;
   flex-direction: column;
-  visibility: visible;
-  gap: 5px;
-  font-size: 25px;
-  padding: 20px;
-  margin: 20px 50px;
+  gap: 56px;
 }
 
-nav > * {
-  width: 300px;
+/* Hero: the logo, with the tagline and the two ways in beside it */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 40px;
 }
 
-nav > *:hover {
-  transform: scale(1.05) translateX(20px);
+.actions {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: actionsIn var(--dur-slow) var(--ease-out) 240ms backwards;
+}
+
+@keyframes actionsIn {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+  to   { opacity: 1; transform: none; }
+}
+
+.tagline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #4A3854;
+}
+
+.join {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--line);
+}
+
+.joinLabel {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.joinRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.joinRow > :last-child {
+  min-height: 72px;
+}
+
+/* Game modes */
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.modesHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.modesHeader h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.modeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+.modeCard {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--surface);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color var(--dur-base) var(--ease-out);
+}
+
+.modeCard:hover {
+  border-color: var(--ink);
+}
+
+.modeCard:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.modePreview {
+  height: 156px;
+  border-bottom: 1.5px solid var(--line);
+  overflow: hidden;
+}
+
+.modeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 22px 22px;
+}
+
+.modeBar {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-top: -18px;
+  padding: 6px 14px;
+  background-color: var(--main-colour);
+  color: var(--ink-on-brand);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.modeCard:hover .modeBar {
+  transform: translateX(6px);
+}
+
+.modeDescription {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.modePlay {
+  align-self: flex-end;
+  font-weight: 700;
+  color: var(--main-colour-ink);
+}
+
+.moreModes {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  border: 1.5px dashed #CFC3D6;
+  color: var(--subtle);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.moreShapes {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.moreCircle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--secondary-colour);
+}
+
+.moreBar {
+  width: 44px;
+  height: 14px;
+  background-color: #E7C2EE;
+}
+
+.moreTriangle {
+  width: 0;
+  height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-bottom: 20px solid #FFEBA6;
 }
