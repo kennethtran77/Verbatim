@@ -1,5 +1,6 @@
 import { GameEvents, GameContext } from "..";
 import { EventBinder, EventListenerService } from "../../../ports/event_listener";
+import { toPublicPlayer } from "../models/player";
 import { INVALID_REQUEST, isCreateGamePayload, isGameCodePayload } from "./payloads";
 
 const createGameEventBinder = (
@@ -7,7 +8,8 @@ const createGameEventBinder = (
     events: GameEvents
 ): EventBinder => (eventListener: EventListenerService) => {
     eventListener.listen("game:getPlayer", (playerId) => {
-        return gameContext.liveRepository.getPlayer(playerId);
+        const res = gameContext.liveRepository.getPlayer(playerId);
+        return res.data ? { ...res, data: toPublicPlayer(res.data) } : res;
     });
 
     eventListener.listen('game:getStatus', (playerId, payload) => {

@@ -1,4 +1,4 @@
-import { LobbyPlayer, Player } from "./player";
+import { LobbyPlayer, Player, toPublicPlayer } from "./player";
 import { Duration, GameConnectionData, GameSettings, GameState } from "@verbatim/shared/game";
 import { EventEmitterService } from "../../../ports/event_emitter";
 
@@ -40,10 +40,7 @@ export class Game {
             counter: this.counter,
             playerId,
             settings: this.settings,
-            initialPlayers: [...this.players].map(player => ({
-                id: player.id, username: player.username, gameCode: player.gameCode,
-                ...(player instanceof LobbyPlayer ? { ready: player.ready } : {}),
-            })),
+            initialPlayers: [...this.players].map(toPublicPlayer),
         };
     }
 
@@ -62,7 +59,7 @@ export class Game {
     /** Add a player to the game and notify other players */
     addPlayer(player: Player) {
         this.players.add(player);
-        this.eventEmitter.emit('game:playerJoined', this.code, player);
+        this.eventEmitter.emit('game:playerJoined', this.code, toPublicPlayer(player));
     }
 
     /** Remove a player from the game and notify other players. Returns the removed player, or null */
@@ -74,7 +71,7 @@ export class Game {
             this.playersReady -= 1;
         }
         this.players.delete(player);
-        this.eventEmitter.emit('game:playerQuit', this.code, player);
+        this.eventEmitter.emit('game:playerQuit', this.code, toPublicPlayer(player));
         return player;
     }
 

@@ -16,3 +16,11 @@ export class Player implements PlayerShape {
 export class LobbyPlayer extends Player implements LobbyPlayerShape {
     ready: boolean = false;
 }
+
+/** The fields other clients may see; gamemode state such as answer history stays on the server. */
+export const toPublicPlayer = (player: Player): PlayerShape & { ready?: boolean } => ({
+    id: player.id,
+    gameCode: player.gameCode,
+    username: player.username,
+    ...(player instanceof LobbyPlayer ? { ready: player.ready } : {}),
+});
