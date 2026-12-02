@@ -118,6 +118,11 @@ UI is built from a small set of primitives and shared components — compose the
 - The logo's own hover moves (bar slides, circle grows, triangle turns) are the brand's motion vocabulary; reuse them before inventing new ones.
 - `prefers-reduced-motion` turns all of this off globally in `App.css`; `useFlipList` checks it too. Any new JavaScript-driven animation must check it as well.
 
+**Sound.** Sounds mark the same moments as motion, and are synthesized in code with Web Audio; there are no audio files.
+- `SoundPlayer` ([client/src/sound/sound_player.ts](client/src/sound/sound_player.ts)) is built once in `index.tsx` and reached through `useServices().getSound()`, like `IApi`. It remembers mute on the device, never throws, and creates its audio context on the first sound (which always follows a click or key press). Every `TopBar` shows the `MuteToggle`.
+- A sound is a `SoundRecipe`, built from `tone` and `noise` in [synth.ts](client/src/sound/synth.ts). Shell sounds (player joined, countdown, game end) live in [shell_sounds.ts](client/src/sound/shell_sounds.ts); a mode's sounds live with its theme (Conjugation Race: pencil and paper, in [sounds.ts](client/src/pages/GamePage/ConjugationRaceGame/sounds.ts)).
+- Play sounds from effects on store changes, and only for changes that happen while the player watches: a resumed snapshot replays nothing. No sounds on clicks or hovers. Frequent sounds stay quieter and shorter than rare ones.
+
 **Stories**: most shared components have a `<Component>.stories.tsx` co-located alongside. Add a story when a component has multiple visual states that are useful to iterate on in isolation. Skip stories for pages and components whose stories would require mocking 3+ contexts / network calls.
 
 ## Client–server contract

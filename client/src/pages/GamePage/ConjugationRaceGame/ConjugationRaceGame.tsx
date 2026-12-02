@@ -1,4 +1,4 @@
-import { ChangeEvent, useCallback, useState } from "react";
+import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import VideogameAssetIcon from '@mui/icons-material/VideogameAsset';
 
@@ -19,6 +19,9 @@ import { Player } from "@verbatim/shared/player";
 import { ConjugationRaceView } from "../../../api/game_store";
 import { GameSettings, GameState } from "@verbatim/shared/game";
 import { getGameModeName } from "../../../models/gamemodes";
+import { useServices } from "../../../contexts/services";
+import { gameEnd } from "../../../sound/shell_sounds";
+import { clockTick, correctAnswer, wrongAnswer } from "./sounds";
 
 export type ConjugationRaceGameProps = {
   playerId: string;
@@ -37,6 +40,28 @@ export type ConjugationRaceGameProps = {
 const ConjugationRaceGame = ({ playerId, players, gameState, gameCounter, gameSettings, race, onSubmitAnswer }: ConjugationRaceGameProps) => {
   const [inputValue, setInputValue] = useState('');
   const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => setInputValue(e.target.value), []);
+  const sound = useServices().getSound();
+
+  // Each new answer is marked by ear. Answers already in a resumed snapshot stay quiet.
+  const lastAnswer = race?.lastAnswer;
+  const heardSeq = useRef(lastAnswer?.seq ?? 0);
+  useEffect(() => {
+    if (!lastAnswer || lastAnswer.seq <= heardSeq.current) return;
+    heardSeq.current = lastAnswer.seq;
+    sound.play(lastAnswer.correct ? correctAnswer : wrongAnswer);
+  }, [lastAnswer, sound]);
+
+  // A clock tick for each of the last five seconds.
+  useEffect(() => {
+    if (gameState === 'active' && gameCounter >= 1 && gameCounter <= 5) sound.play(clockTick);
+  }, [gameState, gameCounter, sound]);
+
+  // A chime when the round ends while you are playing it, not when you return to a finished game.
+  const previousState = useRef(gameState);
+  useEffect(() => {
+    if (previousState.current === 'active' && gameState === 'ending') sound.play(gameEnd);
+    previousState.current = gameState;
+  }, [gameState, sound]);
 
   if (!race) return <LoadingPage />;
   const { currentVerb, leaderboard, verbsSeen, verbsCorrect, verbsIncorrect, history } = race;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import VideogameAssetIcon from '@mui/icons-material/VideogameAsset';
@@ -17,6 +17,8 @@ import NotebookPaper from "../ConjugationRaceGame/NotebookPaper/NotebookPaper";
 
 import styles from './GameLobby.module.css';
 import { GamePlayer } from "../../../api/game_store";
+import { useServices } from "../../../contexts/services";
+import { countdownTick, playerJoined } from "../../../sound/shell_sounds";
 import { GameSettings, GameState } from "@verbatim/shared/game";
 import { getGameModeName } from "../../../models/gamemodes";
 import { formatDurationShort } from "../../../utils/formatDuration";
@@ -59,6 +61,21 @@ const GameLobby = ({ gameSettings, gameState, gameCode, playerId, players, timeT
   const isSelfReady: boolean = players.find(p => p.id === playerId)?.ready ?? false;
   const shareUrl = useMemo(() => `${window.location.origin}/join/${gameCode}`, [gameCode]);
   const [copied, setCopied] = useState(false);
+  const sound = useServices().getSound();
+
+  // A pop when someone joins after you arrived, not for the players already here.
+  const playerCount = useRef(players.length);
+  useEffect(() => {
+    if (players.length > playerCount.current) sound.play(playerJoined);
+    playerCount.current = players.length;
+  }, [players.length, sound]);
+
+  // Ticks for the last three seconds of the countdown.
+  useEffect(() => {
+    if (gameState === 'starting' && timeToStart >= 1 && timeToStart <= 3) {
+      sound.play(countdownTick(timeToStart === 1));
+    }
+  }, [gameState, timeToStart, sound]);
 
   useEffect(() => {
     if (!copied) return;

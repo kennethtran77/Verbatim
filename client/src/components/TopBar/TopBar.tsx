@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import Logo from '../Logo/Logo';
+import MuteToggle from '../MuteToggle/MuteToggle';
 import styles from './TopBar.module.css';
 
 type TopBarProps = {
@@ -12,7 +13,10 @@ const TopBar = ({ center, right }: TopBarProps) => {
     <header className={styles.topBar}>
       <Logo size="tiny" />
       <div className={styles.center}>{center}</div>
-      <div className={styles.right}>{right}</div>
+      <div className={styles.right}>
+        {right}
+        <MuteToggle />
+      </div>
     </header>
   );
 };
