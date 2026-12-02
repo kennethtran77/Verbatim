@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import RocketLaunchIcon from '@mui/icons-material/RocketLaunch';
@@ -15,7 +15,6 @@ import FormField from "../../components/FormField/FormField";
 import TopBar from "../../components/TopBar/TopBar";
 import Modal from "../../components/Modal/Modal";
 import Page from "../../components/Page/Page";
-import PageHeading from "../../components/PageHeading/PageHeading";
 import NumberStepper from "../../components/NumberStepper/NumberStepper";
 import SegmentedControl, { SegmentedControlOption } from "../../components/SegmentedControl/SegmentedControl";
 import SectionHeader from "../../components/SectionHeader/SectionHeader";
@@ -23,17 +22,18 @@ import SummaryRow from "../../components/SummaryRow/SummaryRow";
 import Stack from "../../components/Stack/Stack";
 import Cluster from "../../components/Cluster/Cluster";
 import Sidebar from "../../components/Sidebar/Sidebar";
-import Grid from "../../components/Grid/Grid";
 import Columns from "../../components/Columns/Columns";
 import ConjugationRaceForm, { Tenses } from "./ConjugationRaceForm/ConjugationRaceForm";
-import GameModeCard from "./GameModeCard/GameModeCard";
+import ModePreview from "../GamePage/ModePreview";
 
 import Response from "@verbatim/shared/response";
-import { Duration, GameMode } from "@verbatim/shared/game";
+import { Duration } from "@verbatim/shared/game";
 import { useServices } from "../../contexts/services";
 import { tenseNames, TenseValue } from "../../models/tenses";
-import { gameModeMetas, getGameModeName } from "../../models/gamemodes";
+import { GameModeMeta, gameModeMetas, getGameModeMeta } from "../../models/gamemodes";
 import { formatDurationLong, formatDurationShort } from "../../utils/formatDuration";
+
+import styles from './CreateGame.module.css';
 
 const DURATION_PRESETS: SegmentedControlOption<Duration>[] = [
   { label: '30s', value: { minutes: 0, seconds: 30 } },
@@ -45,13 +45,25 @@ const DURATION_PRESETS: SegmentedControlOption<Duration>[] = [
 
 const durationsEqual = (a: Duration, b: Duration) => a.minutes === b.minutes && a.seconds === b.seconds;
 
+/** `/create/:mode` sets up a game of that mode. `/create` alone goes to the only mode, or to the mode list. */
 const CreateGame = () => {
+  const { mode } = useParams();
+  if (!mode) {
+    const only = gameModeMetas.length === 1 ? gameModeMetas[0] : undefined;
+    return <Navigate replace to={only ? `/create/${only.value}` : '/#modes'} />;
+  }
+  const meta = getGameModeMeta(mode);
+  if (!meta) return <Navigate replace to="/#modes" />;
+  // Keyed by mode, so moving to another mode starts its settings fresh.
+  return <CreateGameForm key={meta.value} meta={meta} />;
+};
+
+const CreateGameForm = ({ meta }: { meta: GameModeMeta }) => {
   const { getApi } = useServices();
   const navigate = useNavigate();
 
   const [modalMessage, setModalMessage] = useState('');
   const [maxPlayers, setMaxPlayers] = useState(30);
-  const [gamemode, setGamemode] = useState<GameMode>(gameModeMetas[0].value);
   const [gametime, setGametime] = useState<Duration>({ minutes: 1, seconds: 30 });
   const [tenses, setTenses] = useState<Tenses>(
     tenseNames.reduce((prev: Tenses, curr: TenseValue) => ({ ...prev, [curr]: false, PRESENT: true }), {} as Tenses)
@@ -67,7 +79,7 @@ const CreateGame = () => {
 
   const handleCreateGame = useCallback(async () => {
     const res: Response<string> = await getApi().createGame(
-      gamemode,
+      meta.value,
       gametime,
       Object.keys(tenses).filter(tense => tenses[tense as TenseValue]),
       maxPlayers,
@@ -77,12 +89,12 @@ const CreateGame = () => {
     } else {
       navigate(`/game/${res.data}`);
     }
-  }, [gamemode, gametime, tenses, getApi, navigate, maxPlayers]);
+  }, [meta.value, gametime, tenses, getApi, navigate, maxPlayers]);
 
   const selectedTenseCount = useMemo(() => Object.values(tenses).filter(Boolean).length, [tenses]);
 
   const renderGamemodeFields = () => {
-    switch (gamemode) {
+    switch (meta.value) {
       case "conjugation-race":
         return <ConjugationRaceForm tenses={tenses} handleToggleTense={handleToggleTense} />;
       default:
@@ -104,28 +116,23 @@ const CreateGame = () => {
       <Stack gap={28}>
         <TopBar />
 
-        <PageHeading
-          title="Create Game"
-          subtitle="Set up your game and invite players to join."
-        />
+        <Card as="section" padding={0}>
+          <div className={styles.preview} aria-hidden="true">
+            <ModePreview mode={meta.value} />
+          </div>
+          <div className={styles.modeIntro}>
+            <div className={styles.modeText}>
+              <h1 className={styles.modeBar}>{meta.name}</h1>
+              <p className={styles.description}>{meta.description}</p>
+            </div>
+            {gameModeMetas.length > 1 && <Link to="/#modes" className={styles.changeMode}>Change mode</Link>}
+          </div>
+        </Card>
 
         <Sidebar sideWidth="300px" contentMin="60%" gap={24}>
         <Card as="section" padding="28px 28px 32px">
           <Stack gap={22}>
             <SectionHeader icon={<VideogameAssetIcon />} title="Game Settings" />
-
-            <FormField label="Game Mode">
-              <Grid min="260px" gap={12} role="radiogroup" aria-label="Game Mode">
-                {gameModeMetas.map((meta) => (
-                  <GameModeCard
-                    key={meta.value}
-                    meta={meta}
-                    selected={gamemode === meta.value}
-                    onClick={() => setGamemode(meta.value)}
-                  />
-                ))}
-              </Grid>
-            </FormField>
 
             <Columns ratios={[1, 2]} gap={28} minWidth="180px">
               <FormField label="Max Players">
@@ -150,7 +157,7 @@ const CreateGame = () => {
           <Stack gap={8}>
             <SectionHeader icon={<AssignmentIcon />} title="Game Summary" />
             <Stack gap={0}>
-              <SummaryRow icon={<VideogameAssetIcon />} value={getGameModeName(gamemode)} label="Game Mode" />
+              <SummaryRow icon={<VideogameAssetIcon />} value={meta.name} label="Game Mode" />
               <SummaryRow icon={<GroupIcon />} value={maxPlayers} label="Max Players" />
               <SummaryRow icon={<ScheduleIcon />} value={formatDurationShort(gametime)} label="Game Duration" />
               <SummaryRow

@@ -46,6 +46,7 @@ function App() {
     <Background>
       <Routes>
         <Route path='/create' element={<CreateGame />} />
+        <Route path='/create/:mode' element={<CreateGame />} />
         <Route path='/join' element={<JoinGame />} />
         <Route path='/join/:gameCode' element={<JoinGame />} />
         <Route path='/game/:gameCode' element={<GamePage />} />
