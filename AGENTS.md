@@ -1,0 +1,137 @@
+# AGENTS.md
+
+This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
+
+## Project
+
+Real-time multiplayer French language game. Players join lobbies by short game code, compete in timed "Conjugation Race" rounds (current gamemode), and leaderboards update live over Socket.IO.
+
+## Repository layout
+
+npm workspace monorepo managed by the root [package.json](package.json):
+
+- `client/` (`verbatim-client`) — Vite + React 19 SPA (TypeScript, CSS modules, MUI, react-router v6).
+- `server/` (`verbatim-server`) — Node + Express + Socket.IO + `pg`, written in TypeScript, compiled with `tsc`.
+- `shared/` (`@verbatim/shared`) — shared types and runtime constants under `shared/src/`, compiled to `shared/dist/`. Both applications resolve this workspace package's built output, so build it before starting or building them.
+
+## Commands
+
+Install dependencies once from the repository root with `npm install`. The root scripts below delegate to the appropriate workspace; workspace scripts can also run from their own directories.
+
+**Root**:
+
+- `npm run build:shared` — compile the shared package, including type declarations.
+- `npm run dev:shared` — watch and rebuild the shared package while editing it.
+- `npm run dev:server` — start the server's development process.
+- `npm run dev:client` — start the client's Vite development server.
+- `npm run bundle` — clean the server output, build shared → server → client, copy `client/dist/` to `server/dist/public/`, then remove `client/dist/`. This root script uses `cp` and `rm`; on Windows, npm's script shell must provide those commands.
+
+**Local development**:
+
+1. Run `npm install` and `npm run build:shared` from the root.
+2. Start Postgres with `npm run db:dev:up` and configure `server/.env` to match [infra/docker-compose.dev.yml](infra/docker-compose.dev.yml).
+3. Set `VITE_API_URL=http://localhost:8000/api` in `client/.env.local` (or the client process environment). The default is `${window.location.origin}/api`, and Vite has no backend proxy, so the separate local server needs this explicit URL.
+4. Run `npm run dev:server` and `npm run dev:client` in separate terminals. Run `npm run dev:shared` in a third terminal when changing shared code.
+
+**Client** (`cd client`):
+
+- `npm run dev` — Vite at `http://localhost:3000`, with automatic browser opening.
+- `npm run build` — type-check (`tsc --noEmit`) then build into `client/dist/`.
+- `npm run preview` — preview the built client.
+- `npm run storybook` — launch the component explorer at `http://localhost:6006`.
+- `npm run build-storybook` — build the static explorer into `client/storybook-static/`.
+
+**Server** (`cd server`):
+
+- `npm run dev` — hot-reload `src/index.ts` via `ts-node-dev`.
+- `npm run build` — compile with `tsconfig.build.json` (`rootDir: ./src`) into `server/dist/`; the entry point is `dist/index.js`.
+- `npm run start` — run `node dist/index.js` after building.
+- `npm run clean` — remove `server/dist/`, including any bundled client assets.
+
+**Database and environment**:
+
+Postgres supports REST history and end-of-game persistence. [infra/init_db.sql](infra/init_db.sql) initializes new dev/test databases. Run container commands from the root:
+
+- `npm run db:dev:up` / `npm run db:dev:down` — start/stop the dev database on port 5432, preserving its named volume.
+- `npm run db:dev:reset` — delete the dev volume and recreate the database.
+- `npm run db:test:up` / `npm run db:test:down` — start the test database on port 5433 and wait for readiness / stop it and remove its volumes.
+- `npm run db:test:reset` — drop and recreate the test database's public schema using `init_db.sql`; the test container must already be running.
+
+The server loads `server/.env` when launched through its workspace scripts. Configure `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, and `PGPORT` for the dev database. Integration tests use the fixed local test connection in [server/tests/helpers/test_db.ts](server/tests/helpers/test_db.ts).
+
+Other server variables are `PORT` (default 8000), `FRONTEND_URL` (default `http://localhost:3000`, used for CORS), and `ENV` (`dev` | `prod`). With `ENV=prod`, the server serves the bundled SPA from `server/dist/public/`.
+
+**Tests**:
+
+- Build shared code before running tests.
+- From `client/`, `npm run test:unit` runs the transport-independent event-handler tests in [client/tests/unit/](client/tests/unit/), without a browser or Postgres.
+- From `server/`, `npm run test:unit` runs [server/tests/unit/](server/tests/unit/) and the Socket.IO reconnection flows in [server/test-flows/](server/test-flows/), without Postgres.
+- From the root, run `npm run db:test:up`; then run `npm run test:integration` from `server/`. Its `pretest:integration` hook wipes and recreates the test schema before running [server/tests/integration/](server/tests/integration/).
+- Client stories are co-located as `<Component>.stories.tsx`. From `client/`, run `npx vitest run --project=storybook` for the configured Playwright/Chromium tests. Install Chromium with `npx playwright install chromium` if needed. `npm run storybook` opens the interactive explorer.
+- Browser e2e tests for full user flows are not yet set up; the server's reconnection flows test transport and game logic without rendering React.
+
+## Architecture
+
+**Hexagonal architecture with function-based DI and currying to make dependencies explicit.** This is the core convention — preserve it when adding code.
+
+- Domain logic does not import frameworks. It depends on `ports/` (interfaces). Concrete framework code lives in `adapters/` and is wired up only in `server/src/index.ts`.
+- DI is done by passing dependencies as the **first arguments to a factory function** that returns the service. No classes-with-constructors-as-DI, no containers. Example pattern: `createX = (depA, depB) => ({ doThing: () => depA.foo() })`. Event handlers further curry: `createJoinGameEvent(...deps)` returns a `JoinGameEvent` function with the deps closed over.
+- Each feature has its own `index.ts` that defines a `*Context`/`*Events` interface and a `create*Context`/`create*Events` factory that composes that feature's services. `server/src/index.ts` builds the dependency graph in roughly this order: adapters → repositories → context → per-connection event binders.
+
+**Feature layout** (mirrored under `server/src/features/<feature>/`):
+- `models/` — domain entities (e.g. `Game`, `ConjugationRaceGame extends Game`). Entities own their own event emission via the injected `EventEmitterService`.
+- `services/` — domain services (factories, generators, the live-game lifecycle coordinator).
+- `events/` — one file per Socket.IO event handler, each exporting both a typed event-function alias and its `create*Event` factory.
+- `controllers/` — `socket.ts` and `rest.ts` bind events/routes to the corresponding ports.
+- `ports/` — repository interfaces for the feature.
+- `adapters/` — concrete repository implementations (e.g. `postgres.ts`).
+- `index.ts` — assembles the feature.
+
+Two features exist: `game` (base lobby/lifecycle) and `conjugation-race` (the gamemode). `conjugation-race` extends `game` rather than replacing it — `ConjugationRaceGame extends Game`, `ConjugationRacePlayer extends Player`, and `convertPlayer` swaps lobby players for gamemode players when a game transitions `starting → active`. New gamemodes should follow the same extension pattern.
+
+**Game state machine**: `waiting → starting → active → ending`. Transitions are owned by `LiveGameService` ([server/src/features/game/services/live_game_service.ts](server/src/features/game/services/live_game_service.ts)) — countdowns, player conversion on start, persistence on end.
+
+**Live vs persisted state**: in-memory `LiveGameRepository` holds active games and their players (single-process, not Redis — fault tolerance is on the todo list). The Postgres `GameRepository` / `ConjugationRaceRepository` are only written to in `onEnd` and read via REST history routes. Do not mix the two: `live*` for in-flight state, `*Repository` (postgres) for history.
+
+## Client architecture
+
+UI is built from a small set of primitives and shared components — compose these instead of writing layout CSS from scratch.
+
+- **Layout primitives** ([client/src/components/](client/src/components/)): `Stack` (vertical, `gap` prop), `Cluster` (horizontal, with `justify` / `gap` / `wrap`), `Sidebar` (sidebar + content), `Grid` (auto-fit cells, `min` width), `Columns` (explicit ratios). Use these before reaching for raw flex/grid CSS.
+- **Page scaffold**: every page renders inside `<Page maxWidth={N} padding="...">`. Top of the page is `<PageHeading icon=... title=... subtitle=...>`. Sections inside use `<SectionHeader icon=... title=...>`.
+- **Containers**: `Card` is the styled white-bg / radius / shadow container, polymorphic via `as` prop (`'div' | 'section' | 'aside' | 'article'`) and accepts a `padding` prop. Don't reimplement card styling inline with `.mainCard` / `.sideCard` rules.
+- **Forms**: `<FormField label=... hint?=... caption?=...>` wraps every form control. Variants: `'default'` (mixed-case label) and `'caps'` (uppercase eyebrow). `Modal` uses `{ active, onClose }` — no separate setter prop.
+
+**Spacing rule**: components do NOT carry outer `margin-top` / `margin-bottom`. Vertical spacing between siblings is owned by the parent via `<Stack gap={N}>`. Inside a component, use `gap` on flex/grid containers, not `margin-bottom` on children. Asymmetric per-element spacing (e.g. extra space below one specific child) is the only acceptable exception.
+
+**CSS**: per-component CSS Modules (`*.module.css`); React components live one-per-folder with their stylesheet. The `typescript-plugin-css-modules` TS plugin provides class-name typing. Global [client/src/App.css](client/src/App.css) holds only design tokens (`:root` CSS variables like `--main-colour`, `--contrast-colour`), a body reset, and one utility class (`.uppercase`). Don't add new global utilities — reach for a CSS module or a layout primitive.
+
+**Stories**: most shared components have a `<Component>.stories.tsx` co-located alongside. Add a story when a component has multiple visual states that are useful to iterate on in isolation. Skip stories for pages and components whose stories would require mocking 3+ contexts / network calls.
+
+## Client–server contract
+
+The client and server share **strongly-typed Socket.IO events** defined in [shared/src/events/](shared/src/events/). The conventions in [shared/src/events/index.ts](shared/src/events/index.ts) are load-bearing:
+
+- Every client→server event is a `ClientRequest<P, Response<T>>` or `ClientRequestNoPayload<Response<T>>` — i.e. it takes an ack callback that returns a `Response<T>` (`{ success, message, data? }` from [shared/src/response/index.ts](shared/src/response/index.ts)). The client's [EventHandler](client/src/api/event_handler.ts) defines the promise-based request interface. [createGameEventHandler](client/src/api/game_event_handler.ts) implements it over an injected [EventTransport](client/src/api/event_transport.ts); [createSocketIOTransport](client/src/api/socket_io_transport.ts) adapts Socket.IO. Request timeouts/cancellation and game-event replay live in separate factories, with no Socket.IO dependency.
+- Server→client events are plain fire-and-forget functions. They are emitted **to a room named after the game code** by `EventEmitterService.emit(eventName, gameCode, ...args)` — players are joined to that room via `EventListenerService.subscribe(gameCode)` in [join_game.ts](server/src/features/game/events/join_game.ts).
+- The `EmitParams<E>` / `EmitResponse<E>` helpers in `shared/src/events/index.ts` derive the right tuple/return types from the event signature. When adding events, write them in this `ClientRequest`/`ClientRequestNoPayload` form so the typing flows through both sides.
+- The client never talks to socket.io-client directly outside `api/`. UI code consumes `IApi` (returned by `useServices().getApi()`), which is built once at module load in [client/src/index.tsx](client/src/index.tsx) and provided through `ServiceContext`. Add new client capabilities by extending `IApi` and `initApi`, not by importing the socket elsewhere.
+
+## Conventions
+
+- **Currying for DI**: when adding a service/event handler, write `createFoo = (deps...) => (args...) => result`. Don't introduce class-based services or a DI container.
+- **Co-locate by feature**, not by layer. A new gamemode is a new directory under `server/src/features/` mirroring `conjugation-race/`'s layout, plus a matching `shared/src/<feature>/index.ts` and `shared/src/events/<feature>.ts`.
+- **`Response<T>` everywhere** at the application boundary (events, services that can fail). Don't throw across the socket layer — return `{ success: false, message }`.
+- **Domain entities emit their own events** via the injected `EventEmitterService` (see `Game.setState`, `addPlayer`, etc.). Don't emit from services about state another object owns.
+- **Client architecture conventions** (layout primitives, Page/Card/FormField, spacing rule, CSS Modules) are in their own section above — read that before adding UI code.
+- **No co-author trailer** on commits in this repo.
+
+## Architecture todo (from project owner)
+
+- Finish history feature (`client/src/pages/GameHistory/` is in-progress, see git status).
+- Playwright e2e for full user flows (backend unit + integration tests exist; Storybook covers per-component visual states).
+- Fix verb generation (more common verbs should be picked).
+- Performance measurement.
+- Redis / make server fault-tolerant through redundancy (the in-memory `LiveGameRepository` is currently the single point of failure).
+- Auth.
+- Enforce max player rule - should prevent players from joining a full game
