@@ -9,33 +9,33 @@ import styles from './MoodBadge.module.css';
 export type MoodVariant = 'indicatif' | 'conditionnel' | 'subjonctif' | 'imperatif';
 
 type MoodBadgeProps = {
-    variant: MoodVariant;
+  variant: MoodVariant;
 };
 
 const ICONS: Record<MoodVariant, ReactElement> = {
-    indicatif: <RecordVoiceOverIcon />,
-    conditionnel: <AltRouteIcon />,
-    subjonctif: <PsychologyIcon />,
-    imperatif: <CampaignIcon />,
+  indicatif: <RecordVoiceOverIcon />,
+  conditionnel: <AltRouteIcon />,
+  subjonctif: <PsychologyIcon />,
+  imperatif: <CampaignIcon />,
 };
 
 const NAMES: Record<MoodVariant, string> = {
-    indicatif: 'Indicatif',
-    conditionnel: 'Conditionnel',
-    subjonctif: 'Subjonctif',
-    imperatif: 'Impératif',
+  indicatif: 'Indicatif',
+  conditionnel: 'Conditionnel',
+  subjonctif: 'Subjonctif',
+  imperatif: 'Impératif',
 };
 
 const MoodBadge = ({ variant }: MoodBadgeProps) => {
-    return (
-        <span
-            className={`${styles.badge} ${styles[variant]}`}
-            role="img"
-            aria-label={NAMES[variant]}
-        >
-            {ICONS[variant]}
-        </span>
-    );
+  return (
+    <span
+      className={`${styles.badge} ${styles[variant]}`}
+      role="img"
+      aria-label={NAMES[variant]}
+    >
+      {ICONS[variant]}
+    </span>
+  );
 };
 
 export default MoodBadge;

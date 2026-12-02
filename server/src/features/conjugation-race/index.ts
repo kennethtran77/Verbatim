@@ -2,11 +2,11 @@ import { GameContext } from "../game";
 import createSubmitAnswerEvent, { SubmitAnswerEvent } from "./events/submit_answer";
 
 export interface ConjugationRaceEvents {
-    handleSubmitAnswer: SubmitAnswerEvent;
+  handleSubmitAnswer: SubmitAnswerEvent;
 }
 
 export const createConjugationRaceEvents = (
-    gameContext: GameContext,
+  gameContext: GameContext,
 ): ConjugationRaceEvents => ({
-    handleSubmitAnswer: createSubmitAnswerEvent(gameContext.liveRepository),
+  handleSubmitAnswer: createSubmitAnswerEvent(gameContext.liveRepository),
 });

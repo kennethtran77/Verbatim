@@ -17,60 +17,60 @@ import { EventEmitterService } from '../../ports/event_emitter';
 import { EventListenerService } from '../../ports/event_listener';
 
 export interface GameEvents {
-    handleJoinGameEvent: JoinGameEvent;
-    handleCreateGameEvent: CreateGameEvent;
-    handleQuitGameEvent: QuitGameEvent;
-    handleGetGameStatusEvent: GetGameStatusEvent;
-    handleSetReadyEvent: SetReadyEvent;
+  handleJoinGameEvent: JoinGameEvent;
+  handleCreateGameEvent: CreateGameEvent;
+  handleQuitGameEvent: QuitGameEvent;
+  handleGetGameStatusEvent: GetGameStatusEvent;
+  handleSetReadyEvent: SetReadyEvent;
 }
 
 export interface GameContext {
-    liveGameService: LiveGameService;
-    liveRepository: LiveGameRepository;
-    /** Registered gamemodes by id */
-    gameModes: GameModes;
-    tenseStore: TenseStore;
-    logger: Logger;
-    generateGameCode: GameCodeGeneratorService;
-    generateUsername: UsernameGeneratorService;
-    eventEmitter: EventEmitterService;
+  liveGameService: LiveGameService;
+  liveRepository: LiveGameRepository;
+  /** Registered gamemodes by id */
+  gameModes: GameModes;
+  tenseStore: TenseStore;
+  logger: Logger;
+  generateGameCode: GameCodeGeneratorService;
+  generateUsername: UsernameGeneratorService;
+  eventEmitter: EventEmitterService;
 }
 
 const names: string[] = ["Apple", "Banana", "Pear", "Kiwi", "Grapefruit", "Watermelon", "Grape", "Strawberry", "Peach", "Lemon", "Lime"];
 
 export const createGameEvents = (
-    eventListener: EventListenerService,
-    context: GameContext,
+  eventListener: EventListenerService,
+  context: GameContext,
 ): GameEvents => ({
-    handleJoinGameEvent: createJoinGameEvent(eventListener, context.generateUsername, context.liveGameService, context.liveRepository, context.logger),
-    handleCreateGameEvent: createCreateGameEvent(Object.keys(context.gameModes), context.tenseStore, context.liveGameService),
-    handleQuitGameEvent: createQuitGameEvent(eventListener, context.liveGameService, context.liveRepository, context.logger),
-    handleGetGameStatusEvent: createGetGameStatusEvent(context.liveRepository),
-    handleSetReadyEvent: createSetReadyEvent(context.liveGameService, context.liveRepository),
+  handleJoinGameEvent: createJoinGameEvent(eventListener, context.generateUsername, context.liveGameService, context.liveRepository, context.logger),
+  handleCreateGameEvent: createCreateGameEvent(Object.keys(context.gameModes), context.tenseStore, context.liveGameService),
+  handleQuitGameEvent: createQuitGameEvent(eventListener, context.liveGameService, context.liveRepository, context.logger),
+  handleGetGameStatusEvent: createGetGameStatusEvent(context.liveRepository),
+  handleSetReadyEvent: createSetReadyEvent(context.liveGameService, context.liveRepository),
 });
 
 export const createGameContext = (
-    env: 'prod' | 'dev',
-    eventEmitter: EventEmitterService,
-    liveRepository: LiveGameRepository,
-    gameModes: GameModes,
+  env: 'prod' | 'dev',
+  eventEmitter: EventEmitterService,
+  liveRepository: LiveGameRepository,
+  gameModes: GameModes,
 ): GameContext => {
-    const logger = createConsoleLogger(env);
-    const generateGameCode = createGameCodeGenerator((gameCode: string) => Boolean(liveRepository.getGame(gameCode).data));
-    const liveGameService: LiveGameService = createLiveGameService(
-        liveRepository,
-        createGameFactory(generateGameCode, eventEmitter, gameModes),
-        logger,
-    );
+  const logger = createConsoleLogger(env);
+  const generateGameCode = createGameCodeGenerator((gameCode: string) => Boolean(liveRepository.getGame(gameCode).data));
+  const liveGameService: LiveGameService = createLiveGameService(
+    liveRepository,
+    createGameFactory(generateGameCode, eventEmitter, gameModes),
+    logger,
+  );
 
-    return {
-        liveGameService,
-        liveRepository,
-        gameModes,
-        tenseStore: createTenseStore(tenses),
-        logger,
-        generateGameCode,
-        generateUsername: createUsernameGenerator(names),
-        eventEmitter,
-    };
+  return {
+    liveGameService,
+    liveRepository,
+    gameModes,
+    tenseStore: createTenseStore(tenses),
+    logger,
+    generateGameCode,
+    generateUsername: createUsernameGenerator(names),
+    eventEmitter,
+  };
 };

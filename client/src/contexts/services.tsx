@@ -2,8 +2,8 @@ import { Context, createContext, FunctionComponent, ReactNode, useContext } from
 import IApi from "../api";
 
 export interface ServiceContextProps {
-    getApi: () => IApi;
-    children?: ReactNode
+  getApi: () => IApi;
+  children?: ReactNode
 }
 
 const ServiceContext: Context<ServiceContextProps> = createContext<ServiceContextProps>({} as ServiceContextProps);
@@ -11,12 +11,12 @@ const ServiceContext: Context<ServiceContextProps> = createContext<ServiceContex
 export const useServices = () => useContext(ServiceContext);
 
 export const ServiceProvider: FunctionComponent<ServiceContextProps> = ({
-    getApi,
-    children
+  getApi,
+  children
 }) => {
-    return (
-        <ServiceContext.Provider value={{ getApi }}>
-            {children}
-        </ServiceContext.Provider>
-    )
+  return (
+    <ServiceContext.Provider value={{ getApi }}>
+      {children}
+    </ServiceContext.Provider>
+  )
 }

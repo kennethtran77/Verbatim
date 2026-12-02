@@ -15,9 +15,9 @@ const api: IApi = initApi(eventHandler);
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 
 root.render(
-    <ServiceProvider getApi={() => api}>
-        <BrowserRouter basename="/">
-            <App />
-        </BrowserRouter>
-    </ServiceProvider>
+  <ServiceProvider getApi={() => api}>
+    <BrowserRouter basename="/">
+      <App />
+    </BrowserRouter>
+  </ServiceProvider>
 );

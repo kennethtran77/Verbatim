@@ -3,17 +3,17 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import ProgressBar from './ProgressBar';
 
 const meta = {
-    title: 'Components/ProgressBar',
-    component: ProgressBar,
-    parameters: { layout: 'padded' },
-    tags: ['autodocs'],
-    decorators: [
-        (Story) => (
-            <div style={{ width: 400 }}>
-                <Story />
-            </div>
-        ),
-    ],
+  title: 'Components/ProgressBar',
+  component: ProgressBar,
+  parameters: { layout: 'padded' },
+  tags: ['autodocs'],
+  decorators: [
+    (Story) => (
+      <div style={{ width: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof ProgressBar>;
 
 export default meta;

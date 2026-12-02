@@ -3,9 +3,9 @@ import { ClientToServerEvents, ServerToClientEvents } from "@verbatim/shared/eve
 import { EventEmitterService } from "../../ports/event_emitter";
 
 export const createSocketIOEventEmitter = (
-    io: Namespace<ClientToServerEvents, ServerToClientEvents>
+  io: Namespace<ClientToServerEvents, ServerToClientEvents>
 ): EventEmitterService => ({
-    emit(eventName, gameCode, ...args) {
-        io.in(gameCode).emit(eventName, ...args);
-    },
+  emit(eventName, gameCode, ...args) {
+    io.in(gameCode).emit(eventName, ...args);
+  },
 });

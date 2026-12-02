@@ -8,21 +8,21 @@ import { GameModes } from "../models/game_mode";
 export type GameFactory = (mode: string, duration: Duration, tenses: Tense[], maxPlayers: number) => Response<Game>;
 
 const createGameFactory = (
-    generateGameCode: GameCodeGeneratorService,
-    eventEmitter: EventEmitterService,
-    gameModes: GameModes,
+  generateGameCode: GameCodeGeneratorService,
+  eventEmitter: EventEmitterService,
+  gameModes: GameModes,
 ): GameFactory => (mode, duration, tenses, maxPlayers) => {
-    const createModeLogic = gameModes[mode];
-    if (!createModeLogic) {
-        return { success: false, message: 'Invalid gamemode.' };
-    }
+  const createModeLogic = gameModes[mode];
+  if (!createModeLogic) {
+    return { success: false, message: 'Invalid gamemode.' };
+  }
 
-    const settings: GameSettings = { mode, tenses, duration, maxPlayers };
-    return {
-        success: true,
-        message: "Created new game",
-        data: new Game(eventEmitter, generateGameCode(), settings, createModeLogic),
-    };
+  const settings: GameSettings = { mode, tenses, duration, maxPlayers };
+  return {
+    success: true,
+    message: "Created new game",
+    data: new Game(eventEmitter, generateGameCode(), settings, createModeLogic),
+  };
 };
 
 export default createGameFactory;

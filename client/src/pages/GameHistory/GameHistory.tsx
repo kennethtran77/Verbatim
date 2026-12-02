@@ -6,10 +6,10 @@ import { LobbyPlayer, Player } from "@verbatim/shared/player";
 import { GameState } from "@verbatim/shared/game";
 
 const GameHistory = () => {
-    const { gameCode: gameCodeParam } = useParams();
+  const { gameCode: gameCodeParam } = useParams();
 
-    if (!gameCodeParam)
-        return <Navigate to="/" />;
+  if (!gameCodeParam)
+    return <Navigate to="/" />;
 
 };
 

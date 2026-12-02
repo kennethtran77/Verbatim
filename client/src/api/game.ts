@@ -2,11 +2,11 @@ import type { GameStore } from "./game_store";
 
 /** A joined game: its live view and the actions this player can take in it. */
 export interface GameSession {
-    /** Unique per join, so UI state can reset when a reconnect produces a new session. */
-    id: number;
-    store: Pick<GameStore, 'getState' | 'subscribe'>;
-    setReady(): void;
-    submitAnswer(answer: string): Promise<void>;
-    /** Stops applying server events; call when the session is no longer displayed. */
-    close(): void;
+  /** Unique per join, so UI state can reset when a reconnect produces a new session. */
+  id: number;
+  store: Pick<GameStore, 'getState' | 'subscribe'>;
+  setReady(): void;
+  submitAnswer(answer: string): Promise<void>;
+  /** Stops applying server events; call when the session is no longer displayed. */
+  close(): void;
 }

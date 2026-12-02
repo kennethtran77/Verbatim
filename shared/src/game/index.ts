@@ -6,36 +6,36 @@ export type GameState = 'waiting' | 'starting' | 'active' | 'ending';
 
 /** The data that a player will receive when they join a game */
 export interface GameConnectionData {
-    state: GameState;
-    initialPlayers: (Player & { ready?: boolean })[];
-    counter: number;
-    conjugationRace?: ConjugationRaceSnapshot;
-    playerId: string;
-    settings: GameSettings;
+  state: GameState;
+  initialPlayers: (Player & { ready?: boolean })[];
+  counter: number;
+  conjugationRace?: ConjugationRaceSnapshot;
+  playerId: string;
+  settings: GameSettings;
 }
 
 export interface ConjugationRaceSnapshot {
-    currentVerb: Verb;
-    leaderboard: LeaderboardValue[];
-    verbsSeen: number;
-    verbsCorrect: number;
-    verbsIncorrect: number;
+  currentVerb: Verb;
+  leaderboard: LeaderboardValue[];
+  verbsSeen: number;
+  verbsCorrect: number;
+  verbsIncorrect: number;
 }
 
 export interface GameSettings {
-    mode: string;
-    tenses: Tense[];
-    duration: Duration;
-    maxPlayers: number;
+  mode: string;
+  tenses: Tense[];
+  duration: Duration;
+  maxPlayers: number;
 }
 
 export interface Duration {
-    minutes: number;
-    seconds: number;
+  minutes: number;
+  seconds: number;
 }
 
 export const gameModes = [
-    'conjugation-race'
+  'conjugation-race'
 ];
 
 export type GameMode = typeof gameModes[number];

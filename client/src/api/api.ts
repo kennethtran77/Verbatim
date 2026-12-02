@@ -8,50 +8,50 @@ import { createGameStore, createInitialView, GameAction, GameStore } from './gam
 let sessionCount = 0;
 
 const initApi = (eventHandler: EventHandler): IApi => {
-    let connected = false;
-    let pendingLeave = false;
-    eventHandler.onConnectionChange(state => {
-        connected = state === 'connected';
-        if (connected && pendingLeave) {
-            pendingLeave = false;
-            void eventHandler.emit('game:leaveGame');
-        }
-    });
-    return {
-        onConnectionChange: eventHandler.onConnectionChange,
-        getPlayer: () => eventHandler.emit('game:getPlayer'),
-        getGameStatus: (gameCode: string) => eventHandler.emit('game:getStatus', { gameCode }),
-        createGame: (mode: string, duration: Duration, tenses: string[], maxPlayers: number) => eventHandler.emit('game:createGame', { mode, duration, tenses, maxPlayers }),
-        leaveGame: () => {
-            if (connected) void eventHandler.emit('game:leaveGame');
-            else pendingLeave = true;
-        },
-        joinGame: async (gameCode: string) => {
-            // Events that arrive between the reply and the store's creation are applied in order.
-            let store: GameStore | undefined;
-            const early: GameAction[] = [];
-            const { response, unsubscribe } = await eventHandler.emitAndListen(
-                'game:joinGame',
-                [{ gameCode }],
-                event => store ? store.dispatch(event) : early.push(event),
-            );
-            if (!response.data) return { success: false, message: response.message };
+  let connected = false;
+  let pendingLeave = false;
+  eventHandler.onConnectionChange(state => {
+    connected = state === 'connected';
+    if (connected && pendingLeave) {
+      pendingLeave = false;
+      void eventHandler.emit('game:leaveGame');
+    }
+  });
+  return {
+    onConnectionChange: eventHandler.onConnectionChange,
+    getPlayer: () => eventHandler.emit('game:getPlayer'),
+    getGameStatus: (gameCode: string) => eventHandler.emit('game:getStatus', { gameCode }),
+    createGame: (mode: string, duration: Duration, tenses: string[], maxPlayers: number) => eventHandler.emit('game:createGame', { mode, duration, tenses, maxPlayers }),
+    leaveGame: () => {
+      if (connected) void eventHandler.emit('game:leaveGame');
+      else pendingLeave = true;
+    },
+    joinGame: async (gameCode: string) => {
+      // Events that arrive between the reply and the store's creation are applied in order.
+      let store: GameStore | undefined;
+      const early: GameAction[] = [];
+      const { response, unsubscribe } = await eventHandler.emitAndListen(
+        'game:joinGame',
+        [{ gameCode }],
+        event => store ? store.dispatch(event) : early.push(event),
+      );
+      if (!response.data) return { success: false, message: response.message };
 
-            store = createGameStore(createInitialView(response.data));
-            early.forEach(store.dispatch);
-            const session: GameSession = {
-                id: ++sessionCount,
-                store,
-                setReady: () => { void eventHandler.emit('game:setReady'); },
-                async submitAnswer(answer) {
-                    const res = await eventHandler.emit('game:conjugationRace:submitAnswer', answer);
-                    if (res.data) store!.dispatch({ name: 'local:answered', ...res.data });
-                },
-                close: unsubscribe,
-            };
-            return { success: true, message: response.message, data: session };
+      store = createGameStore(createInitialView(response.data));
+      early.forEach(store.dispatch);
+      const session: GameSession = {
+        id: ++sessionCount,
+        store,
+        setReady: () => { void eventHandler.emit('game:setReady'); },
+        async submitAnswer(answer) {
+          const res = await eventHandler.emit('game:conjugationRace:submitAnswer', answer);
+          if (res.data) store!.dispatch({ name: 'local:answered', ...res.data });
         },
-    };
+        close: unsubscribe,
+      };
+      return { success: true, message: response.message, data: session };
+    },
+  };
 };
 
 export default initApi;

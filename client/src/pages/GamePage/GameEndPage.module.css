@@ -1,44 +1,44 @@
 .summaryCard {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
 }
 
 .summaryCell {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
 }
 
 .summaryIcon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background-color: rgba(206, 130, 219, 0.18);
-    color: var(--main-colour);
-    margin-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background-color: rgba(206, 130, 219, 0.18);
+  color: var(--main-colour);
+  margin-bottom: 4px;
 }
 
 .summaryLabel {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--main-colour);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--main-colour);
 }
 
 .summaryValue {
-    font-size: 18px;
-    font-weight: 700;
-    color: #111;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
 }
 
 @media (max-width: 640px) {
-    .summaryCard {
-        grid-template-columns: 1fr;
-    }
+  .summaryCard {
+    grid-template-columns: 1fr;
+  }
 }

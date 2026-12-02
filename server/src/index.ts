@@ -28,8 +28,8 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
 const env = process.env.ENV as 'dev' | 'prod';
 
 const corsOptions: CorsOptions = {
-    credentials: true,
-    origin: [FRONTEND_URL, 'https://admin.socket.io']
+  credentials: true,
+  origin: [FRONTEND_URL, 'https://admin.socket.io']
 };
 
 const app: Express = express();
@@ -40,11 +40,11 @@ app.use(cors(corsOptions));
 const server: http.Server = http.createServer(app);
 
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {
-    cors: corsOptions
+  cors: corsOptions
 });
 
 server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
 
 // Adapters
@@ -52,8 +52,8 @@ const gameNamespace = io.of('/api');
 const pool = new Pool();
 
 pool.on('error', (err) => {
-    console.error('Unexpected error on idle client', err);
-    process.exit(-1);
+  console.error('Unexpected error on idle client', err);
+  process.exit(-1);
 });
 
 const eventEmitter = createSocketIOEventEmitter(gameNamespace);
@@ -65,7 +65,7 @@ const conjugationRaceRepository = createPostgresConjugationRaceRepository(pool);
 
 // Gamemodes, by id. Adding a mode means registering it here.
 const gameModes: GameModes = {
-    'conjugation-race': createConjugationRaceMode(eventEmitter, createVerbService(), conjugationRaceRepository),
+  'conjugation-race': createConjugationRaceMode(eventEmitter, createVerbService(), conjugationRaceRepository),
 };
 
 // Feature services
@@ -77,20 +77,20 @@ gameNamespace.on('connection', createSocketIOConnectionHandler(gameContext, play
 
 // REST: mount each feature's routes under /api, leaving page paths like /game/:code to the SPA
 const mountRoutes = (path: string, bindRoutes: RouteBinder) => {
-    const router = express.Router();
-    app.use(path, router);
-    bindRoutes(createExpressRequestHandler(router, gameContext.logger));
+  const router = express.Router();
+  app.use(path, router);
+  bindRoutes(createExpressRequestHandler(router, gameContext.logger));
 };
 mountRoutes('/api/game', createGameRouteBinder(gameRepository));
 mountRoutes('/api/conjugation', createConjugationRaceRouteBinder(conjugationRaceRepository));
 app.use('/api', (req, res) => {
-    res.status(404).json({ success: false, message: 'Not found.' });
+  res.status(404).json({ success: false, message: 'Not found.' });
 });
 
 // Serve the SPA in production; registered last so it cannot shadow the API
 if (env === 'prod') {
-    app.use(express.static('dist/public'));
-    app.get('*', (req, res) => {
-        res.sendFile('index.html', { root: 'dist/public' });
-    });
+  app.use(express.static('dist/public'));
+  app.get('*', (req, res) => {
+    res.sendFile('index.html', { root: 'dist/public' });
+  });
 }

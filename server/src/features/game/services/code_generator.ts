@@ -10,21 +10,21 @@ export type GameCodeGeneratorService = () => string;
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
 const createGameCodeGenerator: GameCodeGenerator = (isCodeTaken) => {
-    const generate = (): string => {
-        let code = '';
-        for (let i = 0; i < GAME_CODE_LENGTH; i++) {
-            code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-        }
-        return code;
-    };
+  const generate = (): string => {
+    let code = '';
+    for (let i = 0; i < GAME_CODE_LENGTH; i++) {
+      code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    }
+    return code;
+  };
 
-    return () => {
-        let code = generate();
-        while (isCodeTaken(code)) {
-            code = generate();
-        }
-        return code;
-    };
+  return () => {
+    let code = generate();
+    while (isCodeTaken(code)) {
+      code = generate();
+    }
+    return code;
+  };
 };
 
 export default createGameCodeGenerator;

@@ -1,25 +1,25 @@
 .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 20px;
-    border-radius: 12px;
-    background-color: rgba(206, 130, 219, 0.25);
-    color: var(--main-colour);
-    font-size: 14px;
-    font-weight: 600;
-    font-family: 'Inter', serif;
-    user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: rgba(206, 130, 219, 0.25);
+  color: var(--main-colour);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'Inter', serif;
+  user-select: none;
 }
 
 .icon,
 .trailing {
-    display: inline-flex;
-    align-items: center;
+  display: inline-flex;
+  align-items: center;
 }
 
 .trailing {
-    margin-left: 4px;
-    padding-left: 10px;
-    border-left: 1px solid rgba(206, 130, 219, 0.4);
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid rgba(206, 130, 219, 0.4);
 }

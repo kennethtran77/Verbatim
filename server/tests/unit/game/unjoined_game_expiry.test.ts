@@ -5,38 +5,38 @@ import { Game } from '../../../src/features/game/models/game';
 import { noGameMode } from '../../helpers/game_context';
 
 const setup = () => {
-    const repository = createMemLiveGameRepository();
-    let next = 0;
-    const service = createLiveGameService(
-        repository,
-        (mode, duration, tenses, maxPlayers) => ({
-            success: true, message: '', data: new Game({ emit: vi.fn() }, `GAME${next++}`, { mode, duration, tenses, maxPlayers }, noGameMode),
-        }),
-        { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-    );
-    const create = () => service.createGame('conjugation-race', { minutes: 1, seconds: 0 }, [], 4).data!;
-    return { repository, service, create };
+  const repository = createMemLiveGameRepository();
+  let next = 0;
+  const service = createLiveGameService(
+    repository,
+    (mode, duration, tenses, maxPlayers) => ({
+      success: true, message: '', data: new Game({ emit: vi.fn() }, `GAME${next++}`, { mode, duration, tenses, maxPlayers }, noGameMode),
+    }),
+    { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  );
+  const create = () => service.createGame('conjugation-race', { minutes: 1, seconds: 0 }, [], 4).data!;
+  return { repository, service, create };
 };
 
 describe('unjoined game expiry', () => {
-    afterEach(() => vi.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
-    it('discards a game nobody joins, but only after the full wait', () => {
-        vi.useFakeTimers();
-        const { repository, create } = setup();
-        const game = create();
-        vi.advanceTimersByTime(UNJOINED_GAME_TTL_MS - 1);
-        expect(repository.getGame(game.code).data).toBe(game);
-        vi.advanceTimersByTime(1);
-        expect(repository.getGame(game.code).data).toBeUndefined();
-    });
+  it('discards a game nobody joins, but only after the full wait', () => {
+    vi.useFakeTimers();
+    const { repository, create } = setup();
+    const game = create();
+    vi.advanceTimersByTime(UNJOINED_GAME_TTL_MS - 1);
+    expect(repository.getGame(game.code).data).toBe(game);
+    vi.advanceTimersByTime(1);
+    expect(repository.getGame(game.code).data).toBeUndefined();
+  });
 
-    it('keeps a game that has a player', () => {
-        vi.useFakeTimers();
-        const { repository, service, create } = setup();
-        const game = create();
-        service.createPlayer('player-1', game, 'Kiwi');
-        vi.advanceTimersByTime(UNJOINED_GAME_TTL_MS);
-        expect(repository.getGame(game.code).data).toBe(game);
-    });
+  it('keeps a game that has a player', () => {
+    vi.useFakeTimers();
+    const { repository, service, create } = setup();
+    const game = create();
+    service.createPlayer('player-1', game, 'Kiwi');
+    vi.advanceTimersByTime(UNJOINED_GAME_TTL_MS);
+    expect(repository.getGame(game.code).data).toBe(game);
+  });
 });

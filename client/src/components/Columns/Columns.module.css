@@ -1,11 +1,11 @@
 .columns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--columns-gap, 16px);
-    align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--columns-gap, 16px);
+  align-items: start;
 }
 
 .col {
-    flex-basis: 0;
-    min-inline-size: var(--columns-min, 200px);
+  flex-basis: 0;
+  min-inline-size: var(--columns-min, 200px);
 }

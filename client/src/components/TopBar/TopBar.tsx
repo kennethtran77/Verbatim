@@ -3,18 +3,18 @@ import Logo from '../Logo/Logo';
 import styles from './TopBar.module.css';
 
 type TopBarProps = {
-    center?: ReactNode;
-    right?: ReactNode;
+  center?: ReactNode;
+  right?: ReactNode;
 };
 
 const TopBar = ({ center, right }: TopBarProps) => {
-    return (
-        <header className={styles.topBar}>
-            <Logo size="tiny" />
-            <div className={styles.center}>{center}</div>
-            <div className={styles.right}>{right}</div>
-        </header>
-    );
+  return (
+    <header className={styles.topBar}>
+      <Logo size="tiny" />
+      <div className={styles.center}>{center}</div>
+      <div className={styles.right}>{right}</div>
+    </header>
+  );
 };
 
 export default TopBar;

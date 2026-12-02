@@ -1,58 +1,58 @@
 .stepper {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 1px solid var(--secondary-colour);
-    border-radius: 8px;
-    background-color: white;
-    color: var(--main-colour);
-    cursor: pointer;
-    transition: 200ms;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--secondary-colour);
+  border-radius: 8px;
+  background-color: white;
+  color: var(--main-colour);
+  cursor: pointer;
+  transition: 200ms;
 }
 
 .button:hover:not(:disabled) {
-    background-color: var(--main-colour);
-    color: white;
+  background-color: var(--main-colour);
+  color: white;
 }
 
 .button:active:not(:disabled) {
-    background-color: var(--main-colour-alt);
+  background-color: var(--main-colour-alt);
 }
 
 .button:disabled {
-    color: rgb(180, 180, 180);
-    cursor: not-allowed;
+  color: rgb(180, 180, 180);
+  cursor: not-allowed;
 }
 
 .input {
-    width: 64px;
-    height: 40px;
-    box-sizing: border-box;
-    text-align: center;
-    border: 1px solid var(--secondary-colour);
-    border-radius: 8px;
-    background-color: white;
-    font-size: 16px;
-    font-family: 'Inter', serif;
-    outline: none;
-    -moz-appearance: textfield;
+  width: 64px;
+  height: 40px;
+  box-sizing: border-box;
+  text-align: center;
+  border: 1px solid var(--secondary-colour);
+  border-radius: 8px;
+  background-color: white;
+  font-size: 16px;
+  font-family: 'Inter', serif;
+  outline: none;
+  -moz-appearance: textfield;
 }
 
 .input:focus {
-    box-shadow: 0 0 5px var(--main-colour);
+  box-shadow: 0 0 5px var(--main-colour);
 }
 
 .input::-webkit-outer-spin-button,
 .input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
+  -webkit-appearance: none;
+  margin: 0;
 }

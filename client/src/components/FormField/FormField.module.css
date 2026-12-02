@@ -1,43 +1,43 @@
 .field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .left {
-    align-items: stretch;
-    text-align: left;
+  align-items: stretch;
+  text-align: left;
 }
 
 .center {
-    align-items: center;
-    text-align: center;
+  align-items: center;
+  text-align: center;
 }
 
 .label {
-    font-size: 14px;
-    font-weight: 600;
-    color: #1a1a1a;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
 }
 
 .caps {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--main-colour);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--main-colour);
 }
 
 .caption {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: #888;
-    font-size: 13px;
-    margin-top: -4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #888;
+  font-size: 13px;
+  margin-top: -4px;
 }
 
 .hint {
-    margin: 0;
-    font-size: 13px;
-    color: #888;
+  margin: 0;
+  font-size: 13px;
+  color: #888;
 }
