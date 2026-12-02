@@ -104,6 +104,7 @@ const createLiveGameService = (
             }
             const game = gameRes.data;
             game.players.delete(player);
+            game.players.add(newPlayerRes.data);
             return newPlayerRes;
         },
 

@@ -1,6 +1,6 @@
 import { Game, GameConnectionData } from "../models/game";
 import Response from "@verbatim/shared/response";
-import { LobbyPlayer, Player } from "../models/player";
+import { Player } from "../models/player";
 import { EventListenerService } from "../../../ports/event_listener";
 import { UsernameGeneratorService } from "../services/name_generator";
 import { Logger } from "../../../ports/logger";
@@ -24,6 +24,15 @@ const createJoinGameEvent = (
             return { success: false, message: res.message };
         }
 
+        const existingPlayer = liveRepository.getPlayer(playerId).data;
+        if (existingPlayer) {
+            if (existingPlayer.gameCode !== gameCode) {
+                return { success: false, message: "Leave your current game before joining another." };
+            }
+            eventListener.subscribe(game.code);
+            return { success: true, message: "Resumed game.", data: game.getConnectionData(playerId) };
+        }
+
         if (game.state !== 'waiting') {
             return { success: false, message: "The game has already started." };
         }
@@ -44,17 +53,10 @@ const createJoinGameEvent = (
 
         logger.info(`player ${newPlayer.username}, ${newPlayer.id} joined game ${game.code}`);
 
-        const players: LobbyPlayer[] = Array.from(game.players) as LobbyPlayer[];
-
         return {
             success: true,
             message: "Joined game",
-            data: {
-                state: game.state,
-                initialPlayers: players,
-                playerId: newPlayer.id,
-                settings: game.settings,
-            },
+            data: game.getConnectionData(newPlayer.id),
         };
     };
 };

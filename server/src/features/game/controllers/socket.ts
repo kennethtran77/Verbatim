@@ -25,10 +25,6 @@ const createGameEventBinder = (
         return events.handleSetReadyEvent(playerId);
     });
 
-    eventListener.onDisconnect((playerId) => {
-        events.handleQuitGameEvent(playerId);
-    });
-
     eventListener.listen('game:leaveGame', (playerId) => {
         return events.handleQuitGameEvent(playerId);
     });

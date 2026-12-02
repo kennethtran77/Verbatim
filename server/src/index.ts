@@ -1,18 +1,16 @@
 import express, { Express } from 'express';
 import http from 'http';
-import { Server, Socket } from 'socket.io';
+import { randomUUID } from 'crypto';
+import { createPlayerSessionService } from './features/game/services/player_session_service';
+import { Server } from 'socket.io';
 import cors, { CorsOptions } from 'cors';
 import { ClientToServerEvents, ServerToClientEvents } from '@verbatim/shared/events';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
-import { createGameEvents, createGameContext, Repositories } from './features/game';
-import { createConjugationRaceEvents } from './features/conjugation-race';
-import createGameEventBinder from './features/game/controllers/socket';
+import { createGameContext, Repositories } from './features/game';
 import createGameRouteBinder from './features/game/controllers/rest';
-import { createConjugationRaceEventBinder } from './features/conjugation-race/controllers/socket';
 import { createConjugationRaceRouteBinder } from './features/conjugation-race/controllers/rest';
-import { EventBinder, EventListenerService } from './ports/event_listener';
-import { createSocketIOEventListener } from './adapters/socket_io/event_listener';
+import { createSocketIOConnectionHandler } from './adapters/socket_io/connection';
 import { createSocketIOEventEmitter } from './adapters/socket_io/event_emitter';
 import { createExpressRequestHandler } from './adapters/express/request_handler';
 import createMemLiveGameRepository from './features/game/services/live_repository';
@@ -77,33 +75,10 @@ const repositories: Repositories = {
 
 // Feature services
 const gameContext = createGameContext(env, eventEmitter, repositories);
+const playerSessions = createPlayerSessionService(randomUUID);
 
 // Socket.IO: bind event handlers per connection
-gameNamespace.on('connection', (socket: Socket<ClientToServerEvents, ServerToClientEvents>) => {
-    gameContext.logger.info(`Player ${socket.id} connected`);
-
-    const eventListener: EventListenerService = createSocketIOEventListener(socket);
-
-    const gameEvents = createGameEvents(
-        eventListener,
-        gameContext
-    );
-    const conjugationRaceEvents = createConjugationRaceEvents(
-        gameContext
-    );
-
-    let gameEventBinder: EventBinder = createGameEventBinder(
-        gameContext,
-        gameEvents
-    );
-    let conjugationRaceEventBinder: EventBinder = createConjugationRaceEventBinder(
-        conjugationRaceEvents
-    );
-
-    // Bind event handlers to events
-    gameEventBinder(eventListener);
-    conjugationRaceEventBinder(eventListener);
-});
+gameNamespace.on('connection', createSocketIOConnectionHandler(gameContext, playerSessions));
 
 // REST: register routes on mounted routers
 const gameRouter = express.Router();

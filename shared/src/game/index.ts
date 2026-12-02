@@ -1,4 +1,5 @@
-import { LobbyPlayer } from "../player";
+import { Player } from "../player";
+import { LeaderboardValue, Verb } from "../conjugation_race";
 import { Tense } from "../tenses";
 
 export type GameState = 'waiting' | 'starting' | 'active' | 'ending';
@@ -6,9 +7,19 @@ export type GameState = 'waiting' | 'starting' | 'active' | 'ending';
 /** The data that a player will receive when they join a game */
 export interface GameConnectionData {
     state: GameState;
-    initialPlayers: LobbyPlayer[];
+    initialPlayers: (Player & { ready?: boolean })[];
+    counter: number;
+    conjugationRace?: ConjugationRaceSnapshot;
     playerId: string;
     settings: GameSettings;
+}
+
+export interface ConjugationRaceSnapshot {
+    currentVerb: Verb;
+    leaderboard: LeaderboardValue[];
+    verbsSeen: number;
+    verbsCorrect: number;
+    verbsIncorrect: number;
 }
 
 export interface GameSettings {

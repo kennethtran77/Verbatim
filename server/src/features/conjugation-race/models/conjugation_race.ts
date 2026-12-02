@@ -1,5 +1,5 @@
 import { Game } from "../../game/models/game";
-import { GameSettings } from "@verbatim/shared/game";
+import { GameConnectionData, GameSettings } from "@verbatim/shared/game";
 import { Player } from "../../game/models/player";
 import { ConjugationRacePlayer } from "./player";
 import { LeaderboardValue, Verb, VerbResponse } from "@verbatim/shared/conjugation_race";
@@ -29,6 +29,21 @@ export class ConjugationRaceGame extends Game {
         super.onStart(convertedPlayers);
         this.leaderboard = convertedPlayers as ConjugationRacePlayer[];
         this.eventEmitter.emit('game:conjugationRace:gameStart', this.code, this.verbList[0]);
+    }
+
+    getConnectionData(playerId: string): GameConnectionData {
+        const data = super.getConnectionData(playerId);
+        const player = [...this.players].find(player => player.id === playerId);
+        if (player instanceof ConjugationRacePlayer) {
+            data.conjugationRace = {
+                currentVerb: this.verbList[player.verbsSeen - 1],
+                verbsSeen: player.verbsSeen,
+                verbsCorrect: player.verbsCorrect,
+                verbsIncorrect: player.verbsIncorrect,
+                leaderboard: this.leaderboard.map(p => ({ playerName: p.username, score: p.verbsCorrect })),
+            };
+        }
+        return data;
     }
 
     onEnd() {

@@ -16,7 +16,9 @@ export default defineConfig({
     open: true
   },
   build: {
-    outDir: 'dist'
+    outDir: 'dist',
+    // The linked workspace package emits CommonJS outside node_modules.
+    commonjsOptions: { include: [/node_modules/, /shared[\\/]dist/] },
   },
   optimizeDeps: {
     // Pre-bundle the workspace shared package so its CommonJS output is

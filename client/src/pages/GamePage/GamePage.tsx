@@ -7,25 +7,50 @@ import useGameContext from "../../hooks/useGameContext.hook";
 import { GameState } from "@verbatim/shared/game";
 import ConjugationRaceGame from "./ConjugationRaceGame/ConjugationRaceGame";
 import { Verb } from "@verbatim/shared/conjugation_race";
+import { GameContext } from '../../api/game';
+import Page from '../../components/Page/Page';
+import Card from '../../components/Card/Card';
+import Stack from '../../components/Stack/Stack';
+import PageHeading from '../../components/PageHeading/PageHeading';
+import Button from '../../components/Button/Button';
 
 const GamePage = () => {
     const { gameCode: gameCodeParam } = useParams();
+    const [gameContext, isGameLoading, connection, error] = useGameContext(gameCodeParam || '');
+    if (!gameCodeParam) return <Navigate to="/" />;
+    if (connection !== 'connected' || error) {
+        const unavailable = connection === 'unavailable';
+        return <Page maxWidth={720}>
+            <Card padding={28}>
+                <Stack gap={20}>
+                    <div role="status" aria-live="polite">
+                        <PageHeading
+                            title={error ? 'Unable to resume game' : unavailable ? 'Connection closed' : connection === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
+                            subtitle={error || (unavailable
+                                ? 'Your session may be open in another tab. Reload this page to reconnect here.'
+                                : 'Trying to connect automatically. Your place is temporarily reserved, and the game clock keeps running.')}
+                        />
+                    </div>
+                    <Button text="Back to home" link="/" />
+                </Stack>
+            </Card>
+        </Page>;
+    }
+    if (isGameLoading || !gameContext) return <LoadingPage />;
+    return <ConnectedGame gameContext={gameContext} gameCode={gameCodeParam} />;
+};
 
-    const [players, setPlayers] = useState<Player[]>([]);
+const ConnectedGame = ({ gameContext, gameCode }: { gameContext: GameContext; gameCode: string }) => {
+    const initial = gameContext.getInitialGameData();
 
-    const [gameState, setGameState] = useState<GameState>('waiting');
-    const [gameCounter, setGameCounter] = useState(10);
-    const [firstVerb, setFirstVerb] = useState<Verb>();
-    const [gameContext, isGameLoading] = useGameContext(gameCodeParam || '');
+    const [players, setPlayers] = useState<Player[]>(initial.initialPlayers);
+
+    const [gameState, setGameState] = useState<GameState>(initial.state);
+    const [gameCounter, setGameCounter] = useState(initial.counter);
+    const [firstVerb, setFirstVerb] = useState<Verb | undefined>(initial.conjugationRace?.currentVerb);
     const globalIO = useMemo(() => gameContext?.getIO().getGlobalIO(), [gameContext]);
     const lobbyIO = useMemo(() => gameContext?.getIO().getLobbyIO(), [gameContext]);
     const conjugationRaceIO = useMemo(() => gameContext?.getIO().getActiveIO().getConjugationRaceIO(), [gameContext]);
-
-    useEffect(() => {
-        if (gameContext) {
-            setPlayers(gameContext.getInitialGameData().initialPlayers);
-        }
-    }, [gameContext]);
 
     const setPlayerReady = useCallback((playerId: string) => setPlayers(prevPlayers => prevPlayers.map(p => p.id === playerId ? { ...p, ready: true } : p)), []);
 
@@ -47,12 +72,6 @@ const GamePage = () => {
     }, [globalIO, conjugationRaceIO]);
 
     const renderGamePage = () => {
-        if (!gameCodeParam)
-            return <Navigate to="/" />;
-    
-        if (!gameContext)
-            return isGameLoading ? <LoadingPage /> : <Navigate to="/" />;
-
         const getGamePage = () => {
             switch (gameContext.getInitialGameData().settings.mode) {
                 case 'conjugation-race':
@@ -66,6 +85,7 @@ const GamePage = () => {
                         gameCounter={gameCounter}
                         gameSettings={gameContext.getInitialGameData().settings}
                         firstVerb={firstVerb}
+                        snapshot={initial.conjugationRace}
                     />;
                 default:
                     return <></>;
@@ -78,7 +98,7 @@ const GamePage = () => {
                 return <GameLobby
                     gameSettings={gameContext.getInitialGameData().settings}
                     gameState={gameState}
-                    gameCode={gameCodeParam}
+                    gameCode={gameCode}
                     players={players as LobbyPlayer[]}
                     playerId={gameContext.getInitialGameData().playerId}
                     setPlayerReady={setPlayerReady}

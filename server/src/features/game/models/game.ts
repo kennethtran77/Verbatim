@@ -1,5 +1,5 @@
 import { LobbyPlayer, Player } from "./player";
-import { Duration, GameSettings, GameState } from "@verbatim/shared/game";
+import { Duration, GameConnectionData, GameSettings, GameState } from "@verbatim/shared/game";
 import { EventEmitterService } from "../../../ports/event_emitter";
 
 export { GameState, GameConnectionData, GameSettings, Duration, gameModes, GameMode } from "@verbatim/shared/game";
@@ -31,6 +31,20 @@ export class Game {
     ) {
         this.code = code;
         this.settings = settings;
+    }
+
+    /** Snapshot public game state without exposing other players' answer histories. */
+    getConnectionData(playerId: string): GameConnectionData {
+        return {
+            state: this.state,
+            counter: this.counter,
+            playerId,
+            settings: this.settings,
+            initialPlayers: [...this.players].map(player => ({
+                id: player.id, username: player.username, gameCode: player.gameCode,
+                ...(player instanceof LobbyPlayer ? { ready: player.ready } : {}),
+            })),
+        };
     }
 
     /** Update game state and notify listeners */

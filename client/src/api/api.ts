@@ -4,11 +4,24 @@ import { Duration } from '@verbatim/shared/game';
 import { EventHandler } from './event_handler';
 
 const initApi = (eventHandler: EventHandler): IApi => {
+    let connected = false;
+    let pendingLeave = false;
+    eventHandler.onConnectionChange(state => {
+        connected = state === 'connected';
+        if (connected && pendingLeave) {
+            pendingLeave = false;
+            void eventHandler.emit('game:leaveGame');
+        }
+    });
     return {
+        onConnectionChange: eventHandler.onConnectionChange,
         getPlayer: () => eventHandler.emit('game:getPlayer'),
         getGameStatus: (gameCode: string) => eventHandler.emit('game:getStatus', { gameCode }),
         createGame: (mode: string, duration: Duration, tenses: string[], maxPlayers: number) => eventHandler.emit('game:createGame', { mode, duration, tenses, maxPlayers }),
-        leaveGame: () => eventHandler.emit('game:leaveGame'),
+        leaveGame: () => {
+            if (connected) void eventHandler.emit('game:leaveGame');
+            else pendingLeave = true;
+        },
         joinGame: async (gameCode: string) => {
             const res = await eventHandler.emit('game:joinGame', { gameCode });
 

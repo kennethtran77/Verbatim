@@ -19,7 +19,7 @@ import VerbCard from "./VerbCard";
 import { Player } from "@verbatim/shared/player";
 import { ConjugationRaceIO } from "../../../api/conjugation_race";
 import { LeaderboardValue, Verb } from "@verbatim/shared/conjugation_race";
-import { Duration, GameSettings, GameState } from "@verbatim/shared/game";
+import { ConjugationRaceSnapshot, Duration, GameSettings, GameState } from "@verbatim/shared/game";
 import Response from "@verbatim/shared/response";
 
 import styles from './ConjugationRaceGame.module.css';
@@ -32,28 +32,32 @@ export type ConjugationRaceGameProps = {
     gameCounter: number;
     gameSettings: GameSettings;
     firstVerb?: Verb;
+    snapshot?: ConjugationRaceSnapshot;
 };
 
 const formatClock = (d: Duration) =>
     `${d.minutes}:${d.seconds < 10 ? '0' : ''}${d.seconds}`;
 
-const ConjugationRaceGame = ({ playerId, players, io, gameState, gameCounter, gameSettings, firstVerb }: ConjugationRaceGameProps) => {
+const ConjugationRaceGame = ({ playerId, players, io, gameState, gameCounter, gameSettings, firstVerb, snapshot }: ConjugationRaceGameProps) => {
     const [leaderboard, setLeaderboard] = useState<LeaderboardValue[]>(
-        players.map((player: Player) => ({ playerName: player.username, score: 0 }))
+        snapshot?.leaderboard ?? players.map((player: Player) => ({ playerName: player.username, score: 0 }))
     );
-    const [verbsSeen, setVerbsSeen] = useState(1);
-    const [verbsCorrect, setVerbsCorrect] = useState(0);
-    const [verbsIncorrect, setVerbsIncorrect] = useState(0);
+    const [verbsSeen, setVerbsSeen] = useState(snapshot?.verbsSeen ?? 1);
+    const [verbsCorrect, setVerbsCorrect] = useState(snapshot?.verbsCorrect ?? 0);
+    const [verbsIncorrect, setVerbsIncorrect] = useState(snapshot?.verbsIncorrect ?? 0);
     const [currentVerb, setCurrentVerb] = useState<Verb | undefined>(firstVerb);
 
     const [inputValue, setInputValue] = useState('');
     const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => setInputValue(e.target.value), []);
 
     const [timeLeft, setTimeLeft] = useState<Duration>({ minutes: 0, seconds: 0 });
-    const totalDurationRef = useRef<number>(0);
+    const totalDurationRef = useRef(gameSettings.duration.minutes * 60 + gameSettings.duration.seconds);
 
     const [responseIndicator, setResponseIndicator] = useState<'correct' | 'incorrect' | ''>('');
     const responseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(() => () => {
+        if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
+    }, []);
     const [correctAnswer, setCorrectAnswer] = useState<string>('');
 
     useEffect(() => {

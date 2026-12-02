@@ -1,5 +1,5 @@
 import { SyntheticEvent, useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -24,6 +24,7 @@ import styles from './JoinGame.module.css';
 const JoinGame = () => {
     const { getApi } = useServices();
     const navigate = useNavigate();
+    const { gameCode: invitationCode } = useParams();
 
     const [gameCode, setGameCode] = useState('');
     const [modalMessage, setModalMessage] = useState('');
@@ -45,6 +46,8 @@ const JoinGame = () => {
     }, [handleEnter]);
 
     const canSubmit = gameCode.length === GAME_CODE_LENGTH;
+
+    if (invitationCode) return <Navigate to={`/game/${encodeURIComponent(invitationCode)}`} replace />;
 
     return (
         <Page maxWidth={720} padding="20px 48px 32px">

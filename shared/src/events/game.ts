@@ -16,6 +16,7 @@ export interface GameClientToServerEvents {
 }
 
 export interface GameServerToClientEvents {
+    'session:ready': (session: { resumeToken: string }) => void;
     'game:playerJoined': (player: Player) => void;
     'game:playerQuit': (player: Player) => void;
     'game:stateChange': (newState: GameState) => void;

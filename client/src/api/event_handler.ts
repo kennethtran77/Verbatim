@@ -1,13 +1,15 @@
-import { Socket } from "socket.io-client";
-import {
+import type {
     ClientToServerEvents,
     EmitParams,
     EmitResponse,
     ServerToClientEvents,
 } from "@verbatim/shared/events";
 
+export type ConnectionState = 'connecting' | 'connected' | 'disconnected' | 'unavailable';
+
 export interface EventHandler {
-    /** Emits an event and returns the server's ack response */
+    onConnectionChange(listener: (state: ConnectionState) => void): () => void;
+    /** Sends a request and resolves with its response or a connection failure. */
     emit<K extends keyof ClientToServerEvents>(
         eventName: K,
         ...args: EmitParams<ClientToServerEvents[K]>
@@ -20,32 +22,3 @@ export interface EventHandler {
     /** Removes all listeners for a server-emitted event */
     unlisten<K extends keyof ServerToClientEvents>(eventName: K): void;
 }
-
-/** Minimal view of socket.io-client's inherited emitter methods */
-interface RawEmitter {
-    emit(event: string, ...args: any[]): void;
-    on(event: string, listener: (...args: any[]) => void): void;
-    off(event: string): void;
-}
-
-export const initSocketIOEventHandler = (
-    socket: Socket<ServerToClientEvents, ClientToServerEvents>
-): EventHandler => {
-    const emitter = socket as RawEmitter;
-
-    return {
-        emit(eventName, ...args) {
-            return new Promise((resolve) => {
-                // emits an event and expects a response in a callback
-                const payload = args.length > 0 ? args[0] : undefined;
-                emitter.emit(eventName, payload, resolve);
-            });
-        },
-        listen(eventName, listener) {
-            emitter.on(eventName, listener);
-        },
-        unlisten(eventName) {
-            emitter.off(eventName);
-        },
-    };
-};

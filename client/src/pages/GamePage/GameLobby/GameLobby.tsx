@@ -72,7 +72,7 @@ const GameLobby = ({ gameSettings, gameState, gameCode, playerId, players, setPl
 
     const isSelfReady: boolean = players.find(p => p.id === playerId)?.ready ?? false;
 
-    const shareUrl = useMemo(() => `${window.location.host}/join/${gameCode}`, [gameCode]);
+    const shareUrl = useMemo(() => `${window.location.origin}/join/${gameCode}`, [gameCode]);
 
     const copy = (text: string) => {
         if (navigator.clipboard) {

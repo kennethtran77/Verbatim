@@ -4,15 +4,15 @@ import { Ack, ClientPayload, ClientToServerEvents, EmitResponse } from "@verbati
 import { EventListener, EventListenerService } from "../../ports/event_listener";
 
 /** Uses the Socket IO implementation for handling bi-directional events */
-export const createSocketIOEventListener = (socket: Socket): EventListenerService => {
+export const createSocketIOEventListener = (socket: Socket, playerId: string): EventListenerService => {
     const emitter = socket as EventEmitter;
-    const playerId = socket.id;
 
     return {
         listen<K extends keyof ClientToServerEvents>(eventName: K, eventListener: EventListener<K>): void {
             type R = EmitResponse<ClientToServerEvents[K]>;
             // Create wrapper listener to extract payload and run ack callback for socket.io
             const listener = (data: ClientPayload<ClientToServerEvents[K]>, ack: Ack<R>) => {
+                if (!socket.connected) return;
                 const response = eventListener(playerId, data);
                 if (!ack || typeof ack !== 'function') {
                     return;
