@@ -16,7 +16,7 @@ import { createExpressRequestHandler } from './adapters/express/request_handler'
 import createMemLiveGameRepository from './features/game/services/live_repository';
 import createPostgresConjugationRaceRepository from './features/conjugation-race/adapters/postgres';
 import createPostgresGameRepository from './features/game/adapters/postgres';
-import { RequestHandlerService, RouteBinder } from './ports/request_handler';
+import { RouteBinder } from './ports/request_handler';
 
 dotenv.config();
 
@@ -39,14 +39,6 @@ const server: http.Server = http.createServer(app);
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {
     cors: corsOptions
 });
-
-// serve static react SPA on production
-if (env === 'prod') {
-    app.use(express.static('dist/public'));
-    app.get('*', (req, res) => {
-        res.sendFile('index.html', { root: 'dist/public' });
-    });
-}
 
 server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
@@ -80,21 +72,22 @@ const playerSessions = createPlayerSessionService(randomUUID);
 // Socket.IO: bind event handlers per connection
 gameNamespace.on('connection', createSocketIOConnectionHandler(gameContext, playerSessions));
 
-// REST: register routes on mounted routers
-const gameRouter = express.Router();
-app.use('/game', gameRouter);
-let gameRouteBinder: RouteBinder = createGameRouteBinder(gameRepository);
-let expressGameRequestHandler: RequestHandlerService = createExpressRequestHandler(gameRouter);
-// Bind express request handler to game routes
-gameRouteBinder(expressGameRequestHandler);
+// REST: mount each feature's routes under /api, leaving page paths like /game/:code to the SPA
+const mountRoutes = (path: string, bindRoutes: RouteBinder) => {
+    const router = express.Router();
+    app.use(path, router);
+    bindRoutes(createExpressRequestHandler(router, gameContext.logger));
+};
+mountRoutes('/api/game', createGameRouteBinder(gameRepository));
+mountRoutes('/api/conjugation', createConjugationRaceRouteBinder(conjugationRaceRepository));
+app.use('/api', (req, res) => {
+    res.status(404).json({ success: false, message: 'Not found.' });
+});
 
-const conjugationRaceRouter = express.Router();
-app.use('/conjugation', conjugationRaceRouter);
-let conjugationRaceRouteBinder: RouteBinder = createConjugationRaceRouteBinder(
-    conjugationRaceRepository
-);
-let expressConjugationRaceRequestHandler: RequestHandlerService = createExpressRequestHandler(
-    conjugationRaceRouter
-);
-// Bind express request handler to game routes
-conjugationRaceRouteBinder(expressConjugationRaceRequestHandler);
+// Serve the SPA in production; registered last so it cannot shadow the API
+if (env === 'prod') {
+    app.use(express.static('dist/public'));
+    app.get('*', (req, res) => {
+        res.sendFile('index.html', { root: 'dist/public' });
+    });
+}
