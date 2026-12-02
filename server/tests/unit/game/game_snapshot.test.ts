@@ -14,7 +14,7 @@ describe('game snapshots across round transitions', () => {
             gameRepository: { saveGameData: vi.fn(), getGameData: vi.fn() },
             conjugationRaceRepository: { saveGameData, getGameHistory: vi.fn(), getPlayerVerbResponses: vi.fn() },
         });
-        const game = context.liveGameService.createGame('conjugation-race', { minutes: 0, seconds: 30 }, [{ value: 'PRESENT', display: 'Present' }]).data!;
+        const game = context.liveGameService.createGame('conjugation-race', { minutes: 0, seconds: 30 }, [{ value: 'PRESENT', display: 'Present' }], 4).data!;
         const first = context.liveGameService.createPlayer('first', game, 'First', 'lobby').data!;
         context.liveGameService.createPlayer('second', game, 'Second', 'lobby');
         context.liveGameService.startGameCountdown(game);

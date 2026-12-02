@@ -14,11 +14,9 @@ export interface LiveGameService {
     /** Removes a game from the live repository, cascading player removal and notifying clients. */
     removeGame: (gameCode: string) => Response;
     /** Creates a game, registers it in the live repository, and returns it. */
-    createGame: (mode: GameMode, duration: Duration, tenses: Tense[]) => Response<Game>;
+    createGame: (mode: GameMode, duration: Duration, tenses: Tense[], maxPlayers: number) => Response<Game>;
     /** Creates a player, registers it in the live repository, and adds them to the game. */
     createPlayer: (playerId: string, game: Game, username: string, mode: GameMode | 'lobby') => Response<Player>;
-    /** Converts a game to the subclass corresponding with the gamemode  */
-    convertGame: (game: Game, gameMode: GameMode) => Response;
     /** Converts a player to the subclass corresponding with the gamemode */
     convertPlayer: (player: Player, gameMode: GameMode) => Response<Player>;
     /** Begins the pre-start countdown that transitions the game to 'active' */
@@ -62,8 +60,8 @@ const createLiveGameService = (
             return liveRepository.removeGame(gameCode);
         },
 
-        createGame(mode, duration, tenses) {
-            const createGameRes = gameFactory(mode, duration, tenses);
+        createGame(mode, duration, tenses, maxPlayers) {
+            const createGameRes = gameFactory(mode, duration, tenses, maxPlayers);
             if (createGameRes.data) {
                 liveRepository.addGame(createGameRes.data);
             }
@@ -78,16 +76,6 @@ const createLiveGameService = (
                 game.addPlayer(newPlayer);
             }
             return createPlayerRes;
-        },
-
-        convertGame(game, gameMode) {
-            const newGameRes = gameFactory(gameMode, game.settings.duration, game.settings.tenses);
-            if (!newGameRes.data) return newGameRes;
-
-            const newGame = newGameRes.data;
-            liveRepository.removeGame(game.code);
-            liveRepository.addGame(newGame);
-            return newGameRes;
         },
 
         convertPlayer(player, gameMode) {

@@ -39,7 +39,7 @@ const createCreateGameEvent = (
         if (maxPlayers < 2) {
             return {
                 success: false,
-                message: `The game cannot must have at least 2 players.`
+                message: `The game must allow at least 2 players.`
             };
         }
         
@@ -68,7 +68,7 @@ const createCreateGameEvent = (
         }
 
         // create a new game object
-        const createGameRes: Response<Game> = liveGameService.createGame(mode, duration, tenseItems);
+        const createGameRes: Response<Game> = liveGameService.createGame(mode, duration, tenseItems, maxPlayers);
         const newGame = createGameRes.data;
 
         if (newGame) {

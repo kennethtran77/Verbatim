@@ -205,8 +205,18 @@ describe('game reconnection over Socket.IO', () => {
         const resumed = await client.emit('game:joinGame', { gameCode: game.code });
         expect(resumed.data!.initialPlayers).toContainEqual(expect.objectContaining({ id: playerId, ready: true }));
         expect(game.players.size).toBe(1);
-        const other = context.liveGameService.createGame('conjugation-race', { minutes: 1, seconds: 0 }, game.settings.tenses).data!;
+        const other = context.liveGameService.createGame('conjugation-race', { minutes: 1, seconds: 0 }, game.settings.tenses, 2).data!;
         expect((await client.emit('game:joinGame', { gameCode: other.code })).success).toBe(false);
+    });
+
+    it('rejects a new player once the lobby reaches the chosen player limit', async () => {
+        const host = await connect();
+        const { game } = await createGame(host);
+        expect(game.settings.maxPlayers).toBe(2);
+        expect((await (await connect(true)).emit('game:joinGame', { gameCode: game.code })).success).toBe(true);
+        const third = await (await connect(true)).emit('game:joinGame', { gameCode: game.code });
+        expect(third).toMatchObject({ success: false, message: 'The game is already full.' });
+        expect(game.players.size).toBe(2);
     });
 
     it('honors an explicit leave requested while offline on the next connection', async () => {
