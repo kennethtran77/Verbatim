@@ -6,5 +6,7 @@ export default defineConfig({
         globalSetup: ["./tests/setup/global_setup.ts"],
         setupFiles: ["./tests/setup/integration_setup.ts"],
         testTimeout: 10_000,
+        // Files share one database and truncate every table between tests.
+        fileParallelism: false,
     },
 });

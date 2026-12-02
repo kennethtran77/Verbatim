@@ -8,7 +8,7 @@ describe('game snapshots across round transitions', () => {
 
     it('retains converted players and can resume an active or completed round after the real countdown', () => {
         vi.useFakeTimers();
-        const saveGameData = vi.fn();
+        const saveGameData = vi.fn().mockResolvedValue(undefined);
         const context = createGameContext('prod', { emit: vi.fn() }, {
             liveGameRepository: createMemLiveGameRepository(),
             gameRepository: { saveGameData: vi.fn(), getGameData: vi.fn() },

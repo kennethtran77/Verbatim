@@ -66,7 +66,7 @@ const eventEmitter = createSocketIOEventEmitter(gameNamespace);
 // Repositories
 const liveGameRepository = createMemLiveGameRepository();
 const gameRepository = createPostgresGameRepository(pool);
-const conjugationRaceRepository = createPostgresConjugationRaceRepository(pool, gameRepository);
+const conjugationRaceRepository = createPostgresConjugationRaceRepository(pool);
 const repositories: Repositories = {
     liveGameRepository,
     gameRepository,

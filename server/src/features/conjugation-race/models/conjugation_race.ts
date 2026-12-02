@@ -48,7 +48,8 @@ export class ConjugationRaceGame extends Game {
 
     onEnd() {
         super.onEnd();
-        this.repository.saveGameData(this);
+        // An unhandled rejection would crash the process; a failed save loses only this game's history.
+        this.repository.saveGameData(this).catch(err => console.error(`Failed to save game ${this.code}:`, err));
     }
 
     /** Append additional verbs to the game's verb list. */
