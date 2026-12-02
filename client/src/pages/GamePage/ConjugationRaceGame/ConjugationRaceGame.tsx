@@ -18,7 +18,7 @@ import VerbCard from "./VerbCard";
 
 import { Player } from "@verbatim/shared/player";
 import { ConjugationRaceIO } from "../../../api/conjugation_race";
-import { LeaderboardValue, Verb } from "@verbatim/shared/conjugation_race";
+import { AnswerResult, LeaderboardValue, Verb } from "@verbatim/shared/conjugation_race";
 import { ConjugationRaceSnapshot, Duration, GameSettings, GameState } from "@verbatim/shared/game";
 import Response from "@verbatim/shared/response";
 
@@ -120,9 +120,9 @@ const ConjugationRaceGame = ({ playerId, players, io, gameState, gameCounter, ga
     }
 
     const handleSubmit = (value: string) => {
-        io.emitSubmitAnswer(value).then((submitRes: Response<Verb>) => {
+        io.emitSubmitAnswer(value).then((submitRes: Response<AnswerResult>) => {
             if (!submitRes.data) return;
-            setCurrentVerb(submitRes.data);
+            setCurrentVerb(submitRes.data.nextVerb);
         });
         setInputValue('');
     };

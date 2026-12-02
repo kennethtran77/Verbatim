@@ -131,7 +131,9 @@ describe('game reconnection over Socket.IO', () => {
         const opponent = await connect(true);
         await opponent.emit('game:joinGame', { gameCode: game.code });
         activate(game);
-        await first.emit('game:conjugationRace:submitAnswer', '');
+        // A wrong answer is a successful request with an incorrect result.
+        const answered = await first.emit('game:conjugationRace:submitAnswer', '');
+        expect(answered).toMatchObject({ success: true, data: { correct: false, nextVerb: game.verbList[1] } });
         const player = context.liveRepository.getPlayer(playerId).data! as ConjugationRacePlayer;
         const originalPlayer = player;
         expect(player.verbsSeen).toBe(2);

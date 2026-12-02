@@ -12,6 +12,12 @@ export interface Verb {
     pronominal: boolean;
 }
 
+/** The server's reply to a submitted answer. */
+export interface AnswerResult {
+    correct: boolean;
+    nextVerb: Verb;
+}
+
 /** Represents a user's submitted input to a verb question. */
 export interface VerbResponse {
     verb: string;

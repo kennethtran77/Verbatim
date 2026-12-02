@@ -1,11 +1,12 @@
 import { ConjugationRaceGame, Verb } from "../models/conjugation_race";
+import { AnswerResult } from "@verbatim/shared/conjugation_race";
 import { Game } from "../../game/models/game";
 import { Player } from "../../game/models/player";
 import { ConjugationRacePlayer } from "../models/player";
 import Response from "@verbatim/shared/response";
 import { LiveGameRepository } from "../../game/services/live_repository";
 
-export type SubmitAnswerEvent = (playerId: string, answer: string) => Response<Verb>;
+export type SubmitAnswerEvent = (playerId: string, answer: string) => Response<AnswerResult>;
 
 const createSubmitAnswerEvent = (
     liveRepository: LiveGameRepository,
@@ -14,7 +15,7 @@ const createSubmitAnswerEvent = (
         const getPlayerRes: Response<Player> = liveRepository.getPlayer(playerId);
 
         if (!getPlayerRes.data) {
-            return getPlayerRes as Response as Response<Verb>;
+            return getPlayerRes as Response as Response<AnswerResult>;
         }
 
         const player: Player = getPlayerRes.data;
@@ -29,7 +30,7 @@ const createSubmitAnswerEvent = (
         const getGameRes: Response<Game> = liveRepository.getGame(player.gameCode);
 
         if (!getGameRes.data) {
-            return getPlayerRes as Response as Response<Verb>;
+            return getPlayerRes as Response as Response<AnswerResult>;
         }
 
         const game = getGameRes.data;
@@ -52,10 +53,11 @@ const createSubmitAnswerEvent = (
         // fetch the next verb
         const nextVerb: Verb = game.verbList[player.verbsSeen - 1];
 
+        // success describes the request; a wrong answer is still a successful submission.
         return {
-            success: correct,
+            success: true,
             message: `${correct ? `Correctly` : `Incorrectly`} answered. Generating next verb.`,
-            data: nextVerb,
+            data: { correct, nextVerb },
         };
     };
 };

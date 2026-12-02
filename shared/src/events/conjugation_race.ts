@@ -1,9 +1,9 @@
-import { LeaderboardValue, Verb } from "../conjugation_race";
+import { AnswerResult, LeaderboardValue, Verb } from "../conjugation_race";
 import Response from "../response";
 import type { ClientRequest } from ".";
 
 export interface ConjugationRaceClientToServerEvents {
-    'game:conjugationRace:submitAnswer': ClientRequest<string, Response<Verb>>;
+    'game:conjugationRace:submitAnswer': ClientRequest<string, Response<AnswerResult>>;
 }
 
 export interface ConjugationRaceServerToClientEvents {
