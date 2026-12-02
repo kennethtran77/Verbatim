@@ -20,7 +20,7 @@ export const createSocketIOConnectionHandler = (
     socket.join(session.playerId);
     gameContext.logger.info(`Player ${session.playerId} connected`);
 
-    const eventListener = createSocketIOEventListener(socket, session.playerId);
+    const eventListener = createSocketIOEventListener(socket, session.playerId, gameContext.logger);
     const gameEvents = createGameEvents(eventListener, gameContext);
     eventListener.onDisconnect(() => {
         playerSessions.disconnect(session.token, socket.id, gameEvents.handleQuitGameEvent);

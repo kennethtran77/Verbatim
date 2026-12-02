@@ -1,5 +1,6 @@
 import { GameEvents, GameContext } from "..";
 import { EventBinder, EventListenerService } from "../../../ports/event_listener";
+import { INVALID_REQUEST, isCreateGamePayload, isGameCodePayload } from "./payloads";
 
 const createGameEventBinder = (
     gameContext: GameContext,
@@ -9,16 +10,20 @@ const createGameEventBinder = (
         return gameContext.liveRepository.getPlayer(playerId);
     });
 
-    eventListener.listen('game:getStatus', (playerId, { gameCode }) => {
-        return events.handleGetGameStatusEvent(gameCode);
+    eventListener.listen('game:getStatus', (playerId, payload) => {
+        if (!isGameCodePayload(payload)) return INVALID_REQUEST;
+        return events.handleGetGameStatusEvent(payload.gameCode);
     });
 
-    eventListener.listen('game:createGame', (playerId, { mode, duration, tenses, maxPlayers }) => {
+    eventListener.listen('game:createGame', (playerId, payload) => {
+        if (!isCreateGamePayload(payload)) return INVALID_REQUEST;
+        const { mode, duration, tenses, maxPlayers } = payload;
         return events.handleCreateGameEvent(mode, duration, tenses, maxPlayers);
     });
 
-    eventListener.listen('game:joinGame', (playerId, { gameCode }) => {
-        return events.handleJoinGameEvent(playerId, gameCode);
+    eventListener.listen('game:joinGame', (playerId, payload) => {
+        if (!isGameCodePayload(payload)) return INVALID_REQUEST;
+        return events.handleJoinGameEvent(playerId, payload.gameCode);
     });
 
     eventListener.listen('game:setReady', (playerId) => {
