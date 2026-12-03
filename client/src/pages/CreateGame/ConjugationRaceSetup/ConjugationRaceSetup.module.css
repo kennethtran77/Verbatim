@@ -1,0 +1,468 @@
+/* The worksheet lies on a second sheet, like the exercise on the race screen. */
+.desk {
+  composes: theme from '../../GamePage/ConjugationRaceGame/cahier.module.css';
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px 0 0;
+}
+
+.desk::before {
+  content: '';
+  position: absolute;
+  inset: 22px -2px -10px 14px;
+  background-color: var(--cahier-paper-under);
+  border-radius: 6px;
+  box-shadow: var(--cahier-shadow-paper);
+}
+
+/* The round length, on a sticky note like the race's clock */
+.sticky {
+  position: absolute;
+  z-index: 2;
+  top: -8px;
+  right: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 22px 12px;
+  background-color: var(--cahier-sticky);
+  box-shadow: var(--cahier-shadow-sticky);
+  transform: rotate(3deg);
+}
+
+.stickyLabel {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cahier-ruler-ink);
+}
+
+.stickyValue {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.sheet {
+  position: relative;
+  z-index: 1;
+  border-radius: 6px;
+  box-shadow: var(--cahier-shadow-sheet);
+  padding: 44px 56px 52px 150px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+  padding-right: 120px;
+}
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cahier-pencil);
+}
+
+.title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.doubleUnderline {
+  width: 290px;
+  max-width: 100%;
+  height: 5px;
+  border-top: 2px solid var(--cahier-margin-red);
+  border-bottom: 2px solid var(--cahier-margin-red);
+}
+
+.title p {
+  margin: 6px 0 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* A numbered part of the sheet; its number sits in the red-ruled margin. */
+.part {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Placed from its heading, so it lines up with it whatever the part holds. */
+.number {
+  position: absolute;
+  left: -112px;
+  top: -6px;
+  width: 60px;
+  text-align: right;
+  font-family: var(--font-hand);
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--red-pen);
+}
+
+.partHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.partTitle {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* A legend sits outside the fieldset's flex gap, so it carries its own space below. */
+.partLegend {
+  margin-bottom: 18px;
+}
+
+.presets {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--cahier-pencil);
+}
+
+.preset {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font-hand);
+  font-size: 25px;
+  font-weight: 700;
+  color: var(--cahier-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 48px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mood {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Each mood is a heading underlined in red pen, with a line on what it is for. */
+.moodHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.moodName {
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--cahier-margin-red);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.moodGloss {
+  font-size: 14px;
+  color: var(--cahier-pencil);
+}
+
+.tense {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  cursor: pointer;
+}
+
+/* Native inputs stay in place for keyboards and screen readers; the drawn box shows their state. */
+.srInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+}
+
+.box {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px solid var(--cahier-ink);
+  border-radius: 2px;
+  background-color: var(--cahier-paper);
+}
+
+.srInput:focus-visible + .box,
+.srInput:focus-visible + .durationLabel {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.tick {
+  position: absolute;
+  left: -2px;
+  top: -12px;
+}
+
+.tick path,
+.circle path {
+  fill: none;
+  stroke: var(--red-pen);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tick path {
+  stroke-width: 3.2;
+  stroke-dasharray: 44;
+  animation: draw var(--dur-slow) var(--ease-out) backwards;
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 44; }
+  to   { stroke-dashoffset: 0; }
+}
+
+.tenseName {
+  min-width: 150px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.example {
+  font-family: var(--font-hand);
+  font-size: 25px;
+  color: var(--cahier-ink);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.exampleOff {
+  color: var(--cahier-pencil);
+}
+
+.count {
+  font-family: var(--font-hand);
+  font-size: 24px;
+  color: var(--red-pen);
+}
+
+.durations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.duration {
+  cursor: pointer;
+}
+
+.durationLabel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 52px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.circle {
+  position: absolute;
+  inset: 2px -4px;
+  width: calc(100% + 8px);
+  height: calc(100% - 4px);
+}
+
+.circle path {
+  stroke-width: 2.6;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  animation: circleDraw var(--dur-slow) var(--ease-out) backwards;
+}
+
+@keyframes circleDraw {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
+
+.players {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.step {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--cahier-pencil-line);
+  border-radius: 4px;
+  background-color: var(--cahier-paper);
+  color: var(--ink);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.step:focus-visible,
+.preset:focus-visible,
+.create:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.playerCount {
+  min-width: 96px;
+  text-align: center;
+  border-bottom: 3px dotted var(--cahier-ink);
+  font-family: var(--font-hand);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--cahier-ink);
+}
+
+.playersNote {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 22px;
+  padding-top: 8px;
+}
+
+.create {
+  min-height: 56px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--cahier-ink);
+  color: var(--cahier-paper);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aside {
+  font-family: var(--font-hand);
+  font-size: 24px;
+  color: var(--cahier-pencil);
+}
+
+/* On a phone the parts stack, the margin narrows, and the sticky note joins the flow. */
+@media (max-width: 760px) {
+  .sticky {
+    position: relative;
+    top: 0;
+    right: 0;
+    align-self: flex-end;
+    margin: 0 8px -6px 0;
+  }
+
+  .sheet {
+    /* NotebookPaper sets its margin inline; only !important can move the red line here. */
+    --margin: 56px !important;
+    padding: 28px 20px 36px 76px;
+  }
+
+  .title {
+    padding-right: 0;
+  }
+
+  .title h1 {
+    font-size: 36px;
+  }
+
+  .number {
+    left: -72px;
+    width: 52px;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The sample goes under the tense name, so every row reads the same way. */
+  .tense {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 0;
+    padding: 4px 0;
+  }
+
+  .tenseName {
+    min-width: 0;
+  }
+
+  .example {
+    grid-column: 2;
+    line-height: 1.1;
+  }
+
+  .create {
+    padding: 0 22px;
+  }
+}
