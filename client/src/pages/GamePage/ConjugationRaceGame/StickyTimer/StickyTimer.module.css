@@ -1,12 +1,13 @@
 .note {
+  composes: theme from '../cahier.module.css';
   display: inline-flex;
   align-items: center;
   gap: 10px;
   padding: 8px 20px;
-  background-color: #FFE68A;
+  background-color: var(--cahier-sticky);
   color: var(--ink);
   transform: rotate(2deg);
-  box-shadow: 3px 6px 12px -8px rgba(60, 40, 0, 0.45);
+  box-shadow: var(--cahier-shadow-sticky);
 }
 
 .time,

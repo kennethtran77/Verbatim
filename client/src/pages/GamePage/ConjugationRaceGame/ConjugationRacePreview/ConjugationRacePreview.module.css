@@ -1,4 +1,5 @@
 .preview {
+  composes: theme from '../cahier.module.css';
   height: 100%;
   padding: 22px 20px 0 64px;
   display: flex;
@@ -12,7 +13,7 @@
   top: 24px;
   font-family: var(--font-hand);
   font-size: 20px;
-  color: #8A7D93;
+  color: var(--cahier-pencil-light);
 }
 
 .previous {
@@ -20,13 +21,13 @@
   align-items: baseline;
   gap: 6px;
   font-size: 15px;
-  color: #6F6278;
+  color: var(--cahier-pencil);
 }
 
 .hand {
   font-family: var(--font-hand);
+  color: var(--cahier-ink);
   font-size: 24px;
-  color: #4B2779;
 }
 
 .tick {
@@ -52,13 +53,13 @@
 
 .answer {
   font-family: var(--font-hand);
+  color: var(--cahier-ink);
   font-size: 32px;
   font-weight: 700;
-  color: #4B2779;
-  border-bottom: 2px dotted #4B2779;
+  border-bottom: 2px dotted var(--cahier-ink);
 }
 
 .infinitive {
-  color: #8A7D93;
+  color: var(--cahier-pencil-light);
   font-weight: 500;
 }

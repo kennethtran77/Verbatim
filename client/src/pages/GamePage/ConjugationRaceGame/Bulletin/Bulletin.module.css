@@ -1,11 +1,12 @@
 .slip {
+  composes: theme from '../cahier.module.css';
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 20px 22px;
   background-color: var(--surface);
-  box-shadow: 0 1px 2px rgba(60, 40, 20, 0.12), 3px 8px 20px -12px rgba(43, 34, 51, 0.35);
+  box-shadow: var(--cahier-shadow-slip);
   transform: rotate(0.8deg);
 }
 
@@ -15,7 +16,7 @@
   right: 36px;
   width: 80px;
   height: 22px;
-  background-color: rgba(206, 130, 219, 0.45);
+  background-color: var(--cahier-tape);
   transform: rotate(5deg);
 }
 
@@ -41,12 +42,12 @@
   align-items: baseline;
   gap: 8px;
   padding: 6px 4px;
-  border-top: 1px solid #E6E1EA;
+  border-top: 1px solid var(--cahier-row-line);
   background-color: var(--surface);
 }
 
 .self {
-  background-color: rgba(255, 223, 112, 0.6);
+  background-color: color-mix(in srgb, var(--cahier-highlighter) 60%, transparent);
   font-weight: 700;
 }
 
@@ -63,7 +64,7 @@
 
 .score {
   font-family: var(--font-hand);
-  font-size: 26px;
+  font-size: var(--cahier-hand-m);
   line-height: 1;
   color: var(--red-pen);
   font-variant-numeric: tabular-nums;
@@ -76,9 +77,9 @@
 }
 
 .comment {
-  margin: 0;
   font-family: var(--font-hand);
-  font-size: 22px;
+  margin: 0;
+  font-size: var(--cahier-hand-s);
   line-height: 1.2;
   color: var(--red-pen);
 }

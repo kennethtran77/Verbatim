@@ -1,12 +1,14 @@
 .paper {
+  composes: theme from '../cahier.module.css';
+  --margin-rule: color-mix(in srgb, var(--cahier-margin-red) 55%, transparent);
   position: relative;
   box-sizing: border-box;
-  background-color: #FFFEFB;
+  background-color: var(--cahier-paper);
   background-image: linear-gradient(
     90deg,
     transparent var(--margin),
-    rgba(224, 122, 112, 0.55) var(--margin),
-    rgba(224, 122, 112, 0.55) calc(var(--margin) + 2px),
+    var(--margin-rule) var(--margin),
+    var(--margin-rule) calc(var(--margin) + 2px),
     transparent calc(var(--margin) + 2px)
   );
 }
@@ -16,9 +18,9 @@
     linear-gradient(
       90deg,
       transparent var(--margin),
-      rgba(224, 122, 112, 0.55) var(--margin),
-      rgba(224, 122, 112, 0.55) calc(var(--margin) + 2px),
+      var(--margin-rule) var(--margin),
+      var(--margin-rule) calc(var(--margin) + 2px),
       transparent calc(var(--margin) + 2px)
     ),
-    repeating-linear-gradient(0deg, rgba(96, 140, 205, 0.18) 0 1px, transparent 1px var(--line-gap));
+    repeating-linear-gradient(0deg, var(--cahier-rule) 0 1px, transparent 1px var(--line-gap));
 }

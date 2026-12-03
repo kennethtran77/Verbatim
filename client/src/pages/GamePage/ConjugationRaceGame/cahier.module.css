@@ -1,0 +1,44 @@
+/*
+ * The Cahier theme: Conjugation Race's school notebook.
+ *
+ * Its colours live here, on `.theme`, not in the global App.css: each theme component's root
+ * class does `composes: theme from '../cahier.module.css'`, so the names only exist inside the
+ * theme. Theme stylesheets use these names (or global tokens), never literal colours.
+ *
+ * Keep this file to custom properties. A composed class that sets real properties (a shared
+ * handwriting class, say) can load after the component CSS that overrides it, and win.
+ */
+.theme {
+  /* Pen and pencil */
+  --cahier-ink: #4B2779;          /* the player's pen: answers, the blank, tally marks */
+  --cahier-pencil: #6F6278;       /* faded print: past prompts, the infinitive */
+  --cahier-pencil-light: #8A7D93; /* margin numbers */
+  --cahier-pencil-line: #9A90A2;  /* hint boxes, the dashed Skip outline */
+
+  /* Paper */
+  --cahier-paper: #FFFEFB;
+  --cahier-paper-under: #F8F5EE;  /* the sheet showing beneath the exercise */
+  --cahier-margin-red: #E07A70;   /* the red margin rule and title underline */
+  --cahier-rule: rgba(96, 140, 205, 0.18); /* the blue ruled lines */
+  --cahier-row-line: #E6E1EA;
+  --cahier-highlighter: var(--contrast-colour);
+  --cahier-tape: color-mix(in srgb, var(--main-colour) 45%, transparent);
+
+  /* Desk objects */
+  --cahier-sticky: #FFE68A;
+  --cahier-ruler: #FFF6D6;
+  --cahier-ruler-ink: #6B5A2E;
+
+  /* Paper lying on the desk */
+  --cahier-shadow-paper: 0 1px 2px rgba(60, 40, 20, 0.12);
+  --cahier-shadow-slip: var(--cahier-shadow-paper), 3px 8px 20px -12px rgba(43, 34, 51, 0.32);
+  --cahier-shadow-sheet: var(--cahier-shadow-paper), 0 12px 30px -18px rgba(60, 40, 20, 0.35);
+  --cahier-shadow-sticky: 3px 6px 12px -8px rgba(60, 40, 0, 0.45);
+  --cahier-shadow-ruler: 0 4px 10px -6px rgba(60, 40, 20, 0.4);
+
+  /* Handwriting sizes, for --font-hand only */
+  --cahier-hand-s: 22px;  /* margin numbers, the teacher's comment */
+  --cahier-hand-m: 26px;  /* answers, corrections, scores, tallies */
+  --cahier-hand-l: 30px;  /* the current question's number */
+  --cahier-hand-xl: 44px; /* the answer being written */
+}
