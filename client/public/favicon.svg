@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The On parle bubble holding the wordmark's i, dotted with the yellow triangle. -->
+  <rect x="3" y="2" width="26" height="22" fill="#6E2D82"/>
+  <path d="M6 23.5H13.5L4.5 30.5z" fill="#6E2D82"/>
+  <rect x="13.5" y="12.5" width="5" height="8.5" fill="#FAF7F1"/>
+  <path d="M10.5 5H21.5L16 10.5z" fill="#FFDF70"/>
+</svg>

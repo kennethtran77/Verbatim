@@ -1,3 +1,49 @@
+/*
+ * The wordmark: lowercase, heavy and tight, with an upside-down triangle for the i's dot. Sizes in
+ * em so it scales with font-size. The dot's anchor is a zero-size box raised off the baseline by
+ * the x-height plus a gap; the triangle hangs from it, centred on the i.
+ */
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  /* A drawing, not text: its i is the dotless ı, so a copy would paste "verbatım". */
+  user-select: none;
+}
+
+/*
+ * The i's box must be exactly the glyph's advance (the stem sits in its middle), so the triangle
+ * can centre on it. The wordmark's tight letter-spacing would shrink the box, so it is taken off
+ * here and given back as a negative margin.
+ */
+.i {
+  position: relative;
+  display: inline-block;
+  letter-spacing: 0;
+  margin-right: -0.035em;
+}
+
+.dotAnchor {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-bottom: calc(1ex + 0.075em);
+}
+
+.dot {
+  position: absolute;
+  /* The ı's ink sits a hair right of its box's middle in Gabarito 800. */
+  left: calc(50% + 0.005em);
+  width: 0.3em;
+  height: 0.24em;
+  margin-left: -0.15em;
+  margin-top: -0.24em;
+  background-color: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
 /* Hero logo. Drawn at 500×330 and scaled as a whole on narrow screens. */
 .big {
   --scale: 1;
@@ -17,11 +63,9 @@
   transform-origin: top left;
 }
 
-.circle,
-.bar,
-.triangle {
+.reply,
+.speech {
   position: absolute;
-  box-sizing: border-box;
   transition: transform var(--dur-slow) var(--ease-out);
   /* `backwards` hands transform back to the hover rules once the entrance ends. */
   animation-duration: var(--dur-slow);
@@ -29,110 +73,90 @@
   animation-fill-mode: backwards;
 }
 
-.circle {
-  left: 270px;
-  top: 0;
-  width: 205px;
-  height: 203px;
-  border-radius: 50%;
-  background-color: var(--secondary-colour);
-  animation-name: circleIn;
+/* The reply: a yellow round bubble, typing. Grows from its centre. */
+.reply {
+  left: 290px;
+  top: 6px;
+  width: 206px;
+  height: 190px;
+  overflow: visible;
+  fill: var(--contrast-colour);
+  transform-origin: 92px 98px;
+  animation-name: replyIn;
+  animation-delay: 120ms;
+}
+
+.typingDot {
+  fill: var(--ink-on-brand);
+  transform-box: fill-box;
+}
+
+/* The speech bubble: the plum bar holding the light wordmark, with its tail. Slides in from the left. */
+.speech {
+  left: 0;
+  top: 112px;
+  width: 404px;
+  height: 180px;
+  pointer-events: none;
+  animation-name: speechIn;
 }
 
 .bar {
-  left: 0;
-  top: 110px;
-  width: 400px;
-  height: 108px;
-  padding-left: 40px;
   display: flex;
   align-items: center;
-  background-color: var(--main-colour);
-  color: var(--ink-on-brand);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 52px;
-  letter-spacing: -0.5px;
-  animation-name: barIn;
-  animation-delay: 80ms;
+  box-sizing: border-box;
+  width: 404px;
+  height: 108px;
+  padding-left: 38px;
+  background-color: var(--main-colour-ink);
+  color: var(--paper);
+  font-size: 70px;
+  pointer-events: auto;
 }
 
-.triangle {
-  left: 314px;
-  top: 142px;
-  width: 0;
-  height: 0;
-  border-left: 92px solid transparent;
-  border-right: 92px solid transparent;
-  border-bottom: 152px solid var(--contrast-colour);
-  animation-name: triangleIn;
-  animation-delay: 160ms;
+/* Overlaps the bar by a pixel so no seam shows between them. */
+.tail {
+  position: absolute;
+  left: 0;
+  top: 107px;
+  width: 122px;
+  height: 73px;
+  fill: var(--main-colour-ink);
 }
 
-.circle:hover { transform: scale(1.15); }
-.bar:hover { transform: translateX(18px); }
-.triangle:hover { transform: rotate(40deg); }
+.tail path { pointer-events: auto; }
 
-/* Entrance: each shape arrives with the move it makes on hover. */
-@keyframes circleIn {
-  from { opacity: 0; transform: scale(0.6); }
-  to   { opacity: 1; transform: none; }
-}
+.reply:hover { transform: scale(1.1); }
+.speech:hover { transform: translateX(18px); }
 
-@keyframes barIn {
+/* On hover the reply types: its dots hop one after another (circles 2–4; the first is the bubble). */
+.reply:hover .typingDot { animation: typing 900ms var(--ease-in-out) infinite; }
+.reply:hover .typingDot:nth-of-type(3) { animation-delay: 150ms; }
+.reply:hover .typingDot:nth-of-type(4) { animation-delay: 300ms; }
+
+/* Entrance: the line is said, then the reply pops up. */
+@keyframes speechIn {
   from { opacity: 0; transform: translateX(-40px); }
   to   { opacity: 1; transform: none; }
 }
 
-@keyframes triangleIn {
-  from { opacity: 0; transform: rotate(-40deg); }
+@keyframes replyIn {
+  from { opacity: 0; transform: scale(0.6); }
   to   { opacity: 1; transform: none; }
+}
+
+@keyframes typing {
+  0%, 60%, 100% { transform: none; }
+  30%           { transform: translateY(-8px); }
 }
 
 @media (max-width: 560px) {
   .big { --scale: 0.62; }
 }
 
-/* Top-bar logo */
+/* Top-bar logo: the wordmark alone. */
 .tiny {
-  position: relative;
-  width: 172px;
-  height: 52px;
   flex-shrink: 0;
-}
-
-.tinyCircle {
-  position: absolute;
-  left: 104px;
-  top: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background-color: var(--secondary-colour);
-}
-
-.tinyBar {
-  position: absolute;
-  left: 0;
-  top: 14px;
-  height: 30px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  background-color: var(--main-colour);
   color: var(--ink-on-brand);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 18px;
-}
-
-.tinyTriangle {
-  position: absolute;
-  left: 118px;
-  top: 22px;
-  width: 0;
-  height: 0;
-  border-left: 18px solid transparent;
-  border-right: 18px solid transparent;
-  border-bottom: 30px solid var(--contrast-colour);
+  font-size: 28px;
 }
