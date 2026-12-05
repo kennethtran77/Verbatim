@@ -1,5 +1,5 @@
 import { MouseEventHandler } from 'react';
-import { ReactElement, CSSProperties } from 'react';
+import { ReactElement, ReactNode, CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 import styles from './Button.module.css';
@@ -10,6 +10,10 @@ type ButtonProps = {
   style?: CSSProperties;
   icon?: ReactElement;
   text: string;
+  /** Shown after the text and hidden from screen readers, e.g. a key hint like ↵. */
+  trailing?: ReactNode;
+  /** Submits the surrounding form instead of being a plain button. */
+  submit?: boolean;
   onClick?: MouseEventHandler<HTMLElement>;
   link?: string;
   tooltip?: string;
@@ -24,7 +28,7 @@ type ButtonProps = {
 
 const ALIGN_CLASS = { left: styles.alignLeft, center: styles.alignCenter, right: styles.alignRight } as const;
 
-const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link, tooltip, disabled = false, type = 'clear', stopPropogation = false, align = 'left', accent = false }: ButtonProps) => {
+const Button = ({ className = '', id = '', style = {}, icon, text, trailing, submit = false, onClick, link, tooltip, disabled = false, type = 'clear', stopPropogation = false, align = 'left', accent = false }: ButtonProps) => {
   const buttonClass = [
     styles.button,
     styles[type],
@@ -38,6 +42,7 @@ const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link
     <>
       {icon}
       <span>{text}</span>
+      {trailing && <span aria-hidden="true">{trailing}</span>}
       {accent && <span className={styles.triangle} aria-hidden="true" />}
     </>
   );
@@ -60,7 +65,7 @@ const Button = ({ className = '', id = '', style = {}, icon, text, onClick, link
   )
   : (
     <button
-      type="button"
+      type={submit ? 'submit' : 'button'}
       className={buttonClass}
       id={styles[id]}
       style={style}

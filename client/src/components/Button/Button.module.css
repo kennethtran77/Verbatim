@@ -1,4 +1,4 @@
-/* Flat, square-cornered blocks cut from the logo. Filled buttons slide like the logo's bar. */
+/* Flat blocks with slightly rounded corners, so they read as controls rather than brand shapes. Filled buttons slide like the logo's bar. */
 .button {
   position: relative;
   display: inline-flex;
@@ -8,7 +8,7 @@
   box-sizing: border-box;
   padding: 0 22px;
   border: 2px solid transparent;
-  border-radius: 0;
+  border-radius: var(--radius-control);
   background-color: transparent;
   color: var(--ink);
   font-family: var(--font-body);
@@ -37,8 +37,8 @@
 
 /* Primary */
 .purple {
-  background-color: var(--main-colour);
-  color: var(--ink-on-brand);
+  background-color: var(--action);
+  color: var(--on-action);
 }
 
 /* The logo's triangle, for the one hero call to action */

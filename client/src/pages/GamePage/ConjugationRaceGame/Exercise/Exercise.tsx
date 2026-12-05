@@ -2,6 +2,7 @@ import { ChangeEvent, FormEvent } from 'react';
 
 import { Subject, Verb } from '@verbatim/shared/conjugation_race';
 import { AnswerRecord } from '../../../../api/game_store';
+import Button from '../../../../components/Button/Button';
 import NotebookPaper from '../NotebookPaper/NotebookPaper';
 
 import styles from './Exercise.module.css';
@@ -128,8 +129,8 @@ const Exercise = ({ verb, number, history, value, onChange, onSubmit, onSkip }: 
           </div>
 
           <div className={styles.actions}>
-            <button type="submit" className={styles.check}>Check <span aria-hidden="true">↵</span></button>
-            <button type="button" className={styles.skip} onClick={onSkip}>Skip</button>
+            <Button type="purple" submit text="Check" trailing="↵" />
+            <Button type="white" text="Skip" onClick={onSkip} />
           </div>
         </form>
       </NotebookPaper>

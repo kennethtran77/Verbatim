@@ -12,7 +12,7 @@
   height: 44px;
   padding: 0;
   border: 1.5px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   background-color: var(--surface);
   color: var(--ink);
   cursor: pointer;

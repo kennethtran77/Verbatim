@@ -363,8 +363,7 @@
 }
 
 .step:focus-visible,
-.preset:focus-visible,
-.create:focus-visible {
+.preset:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
@@ -391,18 +390,6 @@
   flex-wrap: wrap;
   gap: 16px 22px;
   padding-top: 8px;
-}
-
-.create {
-  min-height: 56px;
-  padding: 0 30px;
-  border: 0;
-  border-radius: 4px;
-  background-color: var(--cahier-ink);
-  color: var(--cahier-paper);
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .aside {
@@ -460,9 +447,5 @@
   .example {
     grid-column: 2;
     line-height: 1.1;
-  }
-
-  .create {
-    padding: 0 22px;
   }
 }

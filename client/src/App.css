@@ -9,6 +9,12 @@
   --contrast-colour-alt: #ffcf22;
   --contrast-colour-alt2: #ffc800;
 
+  /* Anything you press: a deeper shade of the lilac, the same in the shell and in every mode theme. */
+  --action: var(--main-colour-ink);
+  --on-action: var(--paper);
+  /* Brand shapes (logo, label bars, cards) are square; controls you press get this small radius. */
+  --radius-control: 4px;
+
   /* Surfaces and text */
   --paper: #FAF7F1;
   --surface: #FFFFFF;

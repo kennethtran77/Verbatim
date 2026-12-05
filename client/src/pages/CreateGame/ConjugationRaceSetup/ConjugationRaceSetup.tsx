@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 
+import Button from '../../../components/Button/Button';
 import NotebookPaper from '../../GamePage/ConjugationRaceGame/NotebookPaper/NotebookPaper';
 import { Duration } from '@verbatim/shared/game';
 import { TenseValue } from '@verbatim/shared/tenses';
@@ -242,7 +243,7 @@ const ConjugationRaceSetup = ({ name, description, onCreate }: GameSetup) => {
           </fieldset>
 
           <div className={styles.actions}>
-            <button type="submit" className={styles.create}>Hand out the sheet — create game</button>
+            <Button type="purple" submit text="Hand out the sheet — create game" />
             <span className={styles.aside}>You’ll get a code to share with the class.</span>
           </div>
         </form>
