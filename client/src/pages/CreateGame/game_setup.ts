@@ -1,5 +1,5 @@
 import { Duration } from '@verbatim/shared/game';
-import { TenseValue } from '../../models/tenses';
+import { TenseValue } from '@verbatim/shared/tenses';
 
 /** The settings a mode's setup hands back when the player creates the game. */
 export type GameSetupSettings = {

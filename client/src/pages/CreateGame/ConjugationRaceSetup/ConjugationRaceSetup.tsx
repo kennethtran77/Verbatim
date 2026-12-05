@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react';
 
 import NotebookPaper from '../../GamePage/ConjugationRaceGame/NotebookPaper/NotebookPaper';
 import { Duration } from '@verbatim/shared/game';
-import { TenseValue } from '../../../models/tenses';
+import { TenseValue } from '@verbatim/shared/tenses';
 import { formatDurationShort } from '../../../utils/formatDuration';
 import { GameSetup } from '../game_setup';
 
