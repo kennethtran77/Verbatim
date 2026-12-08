@@ -7,7 +7,7 @@ export type GameState = 'waiting' | 'starting' | 'active' | 'ending';
 /** The data that a player will receive when they join a game */
 export interface GameConnectionData {
   state: GameState;
-  initialPlayers: (Player & { ready?: boolean })[];
+  initialPlayers: Player[];
   counter: number;
   conjugationRace?: ConjugationRaceSnapshot;
   playerId: string;
@@ -36,8 +36,9 @@ export interface Duration {
 
 export const gameModes = [
   'conjugation-race'
-];
+] as const;
 
+/** The id of a game mode, e.g. 'conjugation-race'. */
 export type GameMode = typeof gameModes[number];
 
 export const GAME_CODE_LENGTH = 6;

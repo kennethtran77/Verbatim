@@ -1,4 +1,4 @@
-import type { ClientToServerEvents, EmitParams, EmitResponse } from '@verbatim/shared/events';
+import type { RequestArgs, RequestName, RequestReply } from '@verbatim/shared/events';
 import type { EventHandler } from './event_handler';
 import type { EventTransport } from './event_transport';
 import { createPendingRequests } from './pending_requests';
@@ -16,12 +16,12 @@ export const createGameEventHandler = (transport: EventTransport, timeoutMs = 50
     }
   });
 
-  const send = <K extends keyof ClientToServerEvents>(
+  const send = <K extends RequestName>(
     eventName: K,
-    args: EmitParams<ClientToServerEvents[K]>,
-    onResponse?: (response: EmitResponse<ClientToServerEvents[K]>) => void,
+    args: RequestArgs<K>,
+    onResponse?: (response: RequestReply<K>) => void,
   ) => {
-    type R = EmitResponse<ClientToServerEvents[K]>;
+    type R = RequestReply<K>;
     const failure = {
       success: false,
       message: 'Connection interrupted. Please reconnect and try again.',

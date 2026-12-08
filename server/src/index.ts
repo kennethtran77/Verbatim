@@ -4,10 +4,12 @@ import { randomUUID } from 'crypto';
 import { createPlayerSessionService } from './features/game/services/player_session_service';
 import { Server } from 'socket.io';
 import cors, { CorsOptions } from 'cors';
-import { ClientToServerEvents, ServerToClientEvents } from '@verbatim/shared/events';
+import { SocketIORequests, SocketIOServerEvents } from '@verbatim/shared/socket_io';
 import dotenv from 'dotenv';
 import { Pool } from 'pg';
-import { createGameContext } from './features/game';
+import { createGameContext, createGameHandlers } from './features/game';
+import { createRaceHandlers } from './features/conjugation-race/handlers';
+import { combineHandlers } from './ports/handlers';
 import { createConjugationRaceMode } from './features/conjugation-race/models/conjugation_race';
 import createVerbService from './features/conjugation-race/services/verb_service';
 import { GameModes } from './features/game/models/game_mode';
@@ -20,6 +22,7 @@ import createMemLiveGameRepository from './features/game/services/live_repositor
 import createPostgresConjugationRaceRepository from './features/conjugation-race/adapters/postgres';
 import createPostgresGameRepository from './features/game/adapters/postgres';
 import { RouteBinder } from './ports/request_handler';
+import createConsoleLogger from './adapters/console/logger';
 
 dotenv.config();
 
@@ -39,7 +42,7 @@ app.use(cors(corsOptions));
 
 const server: http.Server = http.createServer(app);
 
-const io = new Server<ClientToServerEvents, ServerToClientEvents>(server, {
+const io = new Server<SocketIORequests, SocketIOServerEvents>(server, {
   cors: corsOptions
 });
 
@@ -57,6 +60,7 @@ pool.on('error', (err) => {
 });
 
 const eventEmitter = createSocketIOEventEmitter(gameNamespace);
+const logger = createConsoleLogger(env);
 
 // Repositories
 const liveGameRepository = createMemLiveGameRepository();
@@ -69,11 +73,17 @@ const gameModes: GameModes = {
 };
 
 // Feature services
-const gameContext = createGameContext(env, eventEmitter, liveGameRepository, gameModes);
+const gameContext = createGameContext(logger, eventEmitter, liveGameRepository, gameModes);
 const playerSessions = createPlayerSessionService(randomUUID);
 
-// Socket.IO: bind event handlers per connection
-gameNamespace.on('connection', createSocketIOConnectionHandler(gameContext, playerSessions));
+// Socket.IO: every feature's handlers, built once; each connection only binds them
+const handlers = combineHandlers(
+  createGameHandlers(gameContext),
+  createRaceHandlers(gameContext.liveRepository),
+);
+gameNamespace.on('connection', createSocketIOConnectionHandler(
+  handlers, playerSessions, gameContext.liveGameService.leave, gameContext.logger,
+));
 
 // REST: mount each feature's routes under /api, leaving page paths like /game/:code to the SPA
 const mountRoutes = (path: string, bindRoutes: RouteBinder) => {

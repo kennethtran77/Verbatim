@@ -1,26 +1,27 @@
 import { Duration, GameConnectionData, GameState } from "../game";
 import { Player } from "../player";
 import Response from "../response";
-import type { ClientRequest, ClientRequestNoPayload } from ".";
 
-export interface GameClientToServerEvents {
-  'game:getPlayer': ClientRequestNoPayload<Response<Player>>;
-  'game:getStatus': ClientRequest<{ gameCode: string }, Response<GameState>>;
-  'game:createGame': ClientRequest<
-    { mode: string; duration: Duration; tenses: string[]; maxPlayers: number },
-    Response<string>
-  >;
-  'game:joinGame': ClientRequest<{ gameCode: string }, Response<GameConnectionData>>;
-  'game:leaveGame': ClientRequestNoPayload<Response>;
-  'game:setReady': ClientRequestNoPayload<Response>;
+/** Requests a client sends about games: what each sends, and what the server replies. */
+export interface GameRequests {
+  'game:getPlayer': { payload: undefined; reply: Response<Player> };
+  'game:getStatus': { payload: { gameCode: string }; reply: Response<GameState> };
+  'game:createGame': {
+    payload: { mode: string; duration: Duration; tenses: string[]; maxPlayers: number };
+    reply: Response<string>;
+  };
+  'game:joinGame': { payload: { gameCode: string }; reply: Response<GameConnectionData> };
+  'game:leaveGame': { payload: undefined; reply: Response };
+  'game:setReady': { payload: undefined; reply: Response };
 }
 
-export interface GameServerToClientEvents {
-  'session:ready': (session: { resumeToken: string }) => void;
-  'game:playerJoined': (player: Player) => void;
-  'game:playerQuit': (player: Player) => void;
-  'game:stateChange': (newState: GameState) => void;
-  'game:counterChange': (newCounterValue: number) => void;
-  'game:destroy': () => void;
-  'game:playerReadyChange': (payload: { playerId: string; newReadyState: boolean }) => void;
+/** Events the server sends about games, with the arguments each carries. */
+export interface GameServerEvents {
+  'session:ready': [session: { resumeToken: string }];
+  'game:playerJoined': [player: Player];
+  'game:playerQuit': [player: Player];
+  'game:stateChange': [newState: GameState];
+  'game:counterChange': [newCounterValue: number];
+  'game:destroy': [];
+  'game:playerReadyChange': [payload: { playerId: string; newReadyState: boolean }];
 }

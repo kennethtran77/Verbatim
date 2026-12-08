@@ -1,8 +1,4 @@
-import type {
-  ClientToServerEvents,
-  EmitParams,
-  EmitResponse,
-} from "@verbatim/shared/events";
+import type { RequestArgs, RequestName, RequestReply } from "@verbatim/shared/events";
 import type { ServerEvent } from "./event_transport";
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected' | 'unavailable';
@@ -16,18 +12,15 @@ export interface EventSubscription<R> {
 export interface EventHandler {
   onConnectionChange(listener: (state: ConnectionState) => void): () => void;
   /** Sends a request and resolves with its response or a connection failure. */
-  emit<K extends keyof ClientToServerEvents>(
-    eventName: K,
-    ...args: EmitParams<ClientToServerEvents[K]>
-  ): Promise<EmitResponse<ClientToServerEvents[K]>>;
+  emit<K extends RequestName>(eventName: K, ...args: RequestArgs<K>): Promise<RequestReply<K>>;
   /**
    * Sends a request and, if it succeeds, delivers every server event that follows its reply.
    * Delivery starts synchronously with the reply, so no event can fall between a snapshot
    * and the subscriber that applies updates to it.
    */
-  emitAndListen<K extends keyof ClientToServerEvents>(
+  emitAndListen<K extends RequestName>(
     eventName: K,
-    args: EmitParams<ClientToServerEvents[K]>,
+    args: RequestArgs<K>,
     onEvent: (event: ServerEvent) => void,
-  ): Promise<EventSubscription<EmitResponse<ClientToServerEvents[K]>>>;
+  ): Promise<EventSubscription<RequestReply<K>>>;
 }

@@ -6,7 +6,7 @@ import { Server } from 'socket.io';
 import { io as connectClient, Socket as ClientSocket } from 'socket.io-client';
 import { createSocketIOConnectionHandler } from '../src/adapters/socket_io/connection';
 import { createSocketIOEventEmitter } from '../src/adapters/socket_io/event_emitter';
-import { createTestGameContext } from '../tests/helpers/game_context';
+import { createTestGameContext, createTestHandlers } from '../tests/helpers/game_context';
 import { createPlayerSessionService } from '../src/features/game/services/player_session_service';
 
 // A raw client can send anything; the server must reject it without crashing.
@@ -19,7 +19,9 @@ describe('malformed client requests', () => {
     io = new Server(http);
     const namespace = io.of('/api');
     const context = createTestGameContext(createSocketIOEventEmitter(namespace)).context;
-    namespace.on('connection', createSocketIOConnectionHandler(context, createPlayerSessionService(randomUUID)));
+    namespace.on('connection', createSocketIOConnectionHandler(
+      createTestHandlers(context), createPlayerSessionService(randomUUID), context.liveGameService.leave, context.logger,
+    ));
     await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
     client = connectClient(`http://127.0.0.1:${(http.address() as AddressInfo).port}/api`);
     await new Promise<void>(resolve => client.once('session:ready', () => resolve()));

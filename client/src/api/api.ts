@@ -3,7 +3,7 @@ import IApi from './index';
 import { Duration } from '@verbatim/shared/game';
 import { EventHandler } from './event_handler';
 import { GameSession } from './game';
-import { createGameStore, createInitialView, GameAction, GameStore } from './game_store';
+import { createGameStore, createInitialView, GameAction, GameStore, canSubmit } from './game_store';
 
 let sessionCount = 0;
 
@@ -44,8 +44,14 @@ const initApi = (eventHandler: EventHandler): IApi => {
         store,
         setReady: () => { void eventHandler.emit('game:setReady'); },
         async submitAnswer(answer) {
-          const res = await eventHandler.emit('game:conjugationRace:submitAnswer', answer);
-          if (res.data) store!.dispatch({ name: 'local:answered', input: answer, ...res.data });
+          const race = store!.getState().conjugationRace;
+          if (!race || !canSubmit(race, answer)) return;
+          store!.dispatch({ name: 'local:answerSent' });
+          // The verb number makes the server refuse this answer if it has already moved past the verb on screen.
+          const res = await eventHandler.emit('game:conjugationRace:submitAnswer', { verbNumber: race.verbsSeen, answer });
+          store!.dispatch(res.data
+            ? { name: 'local:answered', input: answer, answeredAt: Date.now(), ...res.data }
+            : { name: 'local:answerFailed' });
         },
         close: unsubscribe,
       };

@@ -1,9 +1,7 @@
 import type { GameConnectionData, GameSettings, GameState } from '@verbatim/shared/game';
-import type { LeaderboardValue, Verb } from '@verbatim/shared/conjugation_race';
+import { SKIP_COOLDOWN_MS, type LeaderboardValue, type Verb } from '@verbatim/shared/conjugation_race';
 import type { Player } from '@verbatim/shared/player';
 import type { ServerEvent } from './event_transport';
-
-export type GamePlayer = Player & { ready?: boolean };
 
 export interface ConjugationRaceView {
   currentVerb: Verb;
@@ -17,6 +15,10 @@ export interface ConjugationRaceView {
   lastAnswer?: { correct: boolean; seq: number };
   /** This client's most recent answers, oldest first, for the corrected-homework list. */
   history: AnswerRecord[];
+  /** An answer has been sent and its reply has not arrived. No other answer is sent meanwhile. */
+  answerPending: boolean;
+  /** When this client may next skip, in epoch milliseconds; the server enforces the same cooldown. */
+  skipAvailableAt: number;
 }
 
 /** One submitted answer: the verb asked, what was typed, and the expected form. */
@@ -37,12 +39,22 @@ export interface GameView {
   settings: GameSettings;
   state: GameState;
   counter: number;
-  players: GamePlayer[];
+  players: Player[];
   conjugationRace?: ConjugationRaceView;
 }
 
-/** A reply to this client's own submission, applied in order with server events. */
-export type AnswerAction = { name: 'local:answered'; input: string; correct: boolean; correctAnswer: string; nextVerb: Verb };
+/** This client's own submissions: sent, then answered (with the reply and when it arrived) or failed. Applied in order with server events. */
+export type AnswerAction =
+  | { name: 'local:answerSent' }
+  | { name: 'local:answerFailed' }
+  | { name: 'local:answered'; input: string; correct: boolean; correctAnswer: string; nextVerb: Verb; answeredAt: number };
+
+/** Blank answers are skips. */
+export const isSkip = (answer: string) => answer.trim() === '';
+
+/** Whether an answer can be sent now: one at a time, and a skip only once the last skip's cooldown has passed. */
+export const canSubmit = (race: ConjugationRaceView, answer: string, now = Date.now()) =>
+  !race.answerPending && !(isSkip(answer) && now < race.skipAvailableAt);
 
 export type GameAction = ServerEvent | AnswerAction;
 
@@ -52,7 +64,7 @@ export const createInitialView = (snapshot: GameConnectionData): GameView => ({
   state: snapshot.state,
   counter: snapshot.counter,
   players: snapshot.initialPlayers,
-  conjugationRace: snapshot.conjugationRace && { ...snapshot.conjugationRace, correctAnswer: '', history: [] },
+  conjugationRace: snapshot.conjugationRace && { ...snapshot.conjugationRace, correctAnswer: '', history: [], answerPending: false, skipAvailableAt: 0 },
 });
 
 const updateRace = (view: GameView, update: Partial<ConjugationRaceView>): GameView =>
@@ -91,6 +103,8 @@ export const reduceGame = (view: GameView, action: GameAction): GameView => {
           verbsIncorrect: 0,
           correctAnswer: '',
           history: [],
+          answerPending: false,
+          skipAvailableAt: 0,
         },
       };
     case 'game:conjugationRace:leaderboardChange':
@@ -103,6 +117,10 @@ export const reduceGame = (view: GameView, action: GameAction): GameView => {
       const [{ correctAnswer, newVerbsIncorrect }] = action.args;
       return updateRace(view, { verbsIncorrect: newVerbsIncorrect, correctAnswer });
     }
+    case 'local:answerSent':
+      return updateRace(view, { answerPending: true });
+    case 'local:answerFailed':
+      return updateRace(view, { answerPending: false });
     case 'local:answered': {
       const race = view.conjugationRace;
       if (!race) return view;
@@ -116,6 +134,8 @@ export const reduceGame = (view: GameView, action: GameAction): GameView => {
       };
       return updateRace(view, {
         currentVerb: action.nextVerb,
+        answerPending: false,
+        skipAvailableAt: isSkip(action.input) ? action.answeredAt + SKIP_COOLDOWN_MS : race.skipAvailableAt,
         lastAnswer: { correct: action.correct, seq },
         history: [...race.history, record].slice(-ANSWER_HISTORY_LIMIT),
       });

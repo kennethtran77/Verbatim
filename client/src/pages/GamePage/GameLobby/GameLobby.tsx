@@ -16,7 +16,7 @@ import TopBarBadge from "../../../components/TopBarBadge/TopBarBadge";
 import NotebookPaper from "../ConjugationRaceGame/NotebookPaper/NotebookPaper";
 
 import styles from './GameLobby.module.css';
-import { GamePlayer } from "../../../api/game_store";
+import { Player } from "@verbatim/shared/player";
 import { useServices } from "../../../contexts/services";
 import { countdownTick, playerJoined } from "../../../sound/shell_sounds";
 import { GameSettings, GameState } from "@verbatim/shared/game";
@@ -28,7 +28,7 @@ type GameLobbyProps = {
   gameState: GameState;
   gameCode: string;
   playerId: string;
-  players: GamePlayer[];
+  players: Player[];
   timeToStart: number;
   onReady: () => void;
 };
@@ -36,7 +36,7 @@ type GameLobbyProps = {
 /** Players take the logo's shapes and colours in turn. */
 const AVATAR_STYLES = [styles.avatarCircle, styles.avatarSquare, styles.avatarArch];
 
-const PlayerRow = ({ player, isSelf, index }: { player: GamePlayer; isSelf: boolean; index: number }) => (
+const PlayerRow = ({ player, isSelf, index }: { player: Player; isSelf: boolean; index: number }) => (
   <li className={styles.player}>
     <span className={`${styles.avatar} ${AVATAR_STYLES[index % AVATAR_STYLES.length]}`} aria-hidden="true">
       {player.username.charAt(0).toUpperCase()}

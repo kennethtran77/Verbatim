@@ -15,7 +15,7 @@ export class Player implements PlayerShape {
 }
 
 /** The fields other clients may see. */
-export const toPublicPlayer = (player: Player): PlayerShape & { ready: boolean } => ({
+export const toPublicPlayer = (player: Player): PlayerShape => ({
   id: player.id,
   gameCode: player.gameCode,
   username: player.username,

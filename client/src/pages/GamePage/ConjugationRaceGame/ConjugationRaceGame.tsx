@@ -16,7 +16,7 @@ import StickyTimer from "./StickyTimer/StickyTimer";
 import Tallies from "./Tallies/Tallies";
 
 import { Player } from "@verbatim/shared/player";
-import { ConjugationRaceView } from "../../../api/game_store";
+import { canSubmit, ConjugationRaceView } from "../../../api/game_store";
 import { GameSettings, GameState } from "@verbatim/shared/game";
 import { getGameModeName } from "../../../models/gamemodes";
 import { useServices } from "../../../contexts/services";
@@ -79,8 +79,16 @@ const ConjugationRaceGame = ({ playerId, players, gameState, gameCounter, gameSe
     );
   }
 
-  const handleSubmit = (value: string) => {
-    void onSubmitAnswer(value);
+  // Check with an empty box does nothing: skipping is always deliberate. A refused submit keeps what was typed.
+  const handleCheck = () => {
+    if (inputValue.trim() === '' || !canSubmit(race, inputValue)) return;
+    void onSubmitAnswer(inputValue);
+    setInputValue('');
+  };
+
+  const handleSkip = () => {
+    if (!canSubmit(race, '')) return;
+    void onSubmitAnswer('');
     setInputValue('');
   };
 
@@ -102,8 +110,9 @@ const ConjugationRaceGame = ({ playerId, players, gameState, gameCounter, gameSe
             history={history}
             value={inputValue}
             onChange={handleInputChange}
-            onSubmit={() => handleSubmit(inputValue)}
-            onSkip={() => handleSubmit('')}
+            onSubmit={handleCheck}
+            onSkip={handleSkip}
+            skipAvailableAt={race.skipAvailableAt}
           />
 
           <Stack gap={26}>

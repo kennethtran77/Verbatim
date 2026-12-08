@@ -1,31 +1,33 @@
 import { Socket } from 'socket.io';
-import { ClientToServerEvents, ServerToClientEvents } from '@verbatim/shared/events';
-import { createGameEvents, GameContext } from '../../features/game';
-import { createConjugationRaceEvents } from '../../features/conjugation-race';
-import createGameEventBinder from '../../features/game/controllers/socket';
-import { createConjugationRaceEventBinder } from '../../features/conjugation-race/controllers/socket';
-import { createPlayerSessionService } from '../../features/game/services/player_session_service';
-import { createSocketIOEventListener } from './event_listener';
+import { SocketIORequests, SocketIOServerEvents } from '@verbatim/shared/socket_io';
+import { PlayerSessionService } from '../../features/game/services/player_session_service';
+import { Handlers } from '../../ports/handlers';
+import { Logger } from '../../ports/logger';
+import { bindHandlers } from './bind_handlers';
 
+/**
+ * Builds the per-socket setup. Handlers are built once by the caller; only binding happens per socket.
+ * `leave` applies a player's departure once their reconnect grace period runs out.
+ */
 export const createSocketIOConnectionHandler = (
-  gameContext: GameContext,
-  playerSessions: ReturnType<typeof createPlayerSessionService>,
-) => (socket: Socket<ClientToServerEvents, ServerToClientEvents>) => {
+  handlers: Handlers,
+  playerSessions: PlayerSessionService,
+  leave: (playerId: string) => void,
+  logger: Logger,
+) => (socket: Socket<SocketIORequests, SocketIOServerEvents>) => {
   const session = playerSessions.connect(socket.handshake.auth?.resumeToken, socket.id);
   // Replace the previous transport even if it has not reached heartbeat expiry yet.
   if (session.previousConnectionId && session.previousConnectionId !== socket.id) {
     socket.nsp.sockets.get(session.previousConnectionId)?.disconnect(true);
   }
-  // Domain entities address private events to the stable player ID.
+  // Every server event is addressed to player IDs, so from here on this connection receives
+  // everything sent to this player, including the events of a game they are resuming.
   socket.join(session.playerId);
-  gameContext.logger.info(`Player ${session.playerId} connected`);
+  logger.info(`Player ${session.playerId} connected`);
 
-  const eventListener = createSocketIOEventListener(socket, session.playerId, gameContext.logger);
-  const gameEvents = createGameEvents(eventListener, gameContext);
-  eventListener.onDisconnect(() => {
-    playerSessions.disconnect(session.token, socket.id, gameEvents.handleQuitGameEvent);
+  bindHandlers(socket, session.playerId, handlers, logger);
+  socket.on('disconnect', () => {
+    playerSessions.disconnect(session.token, socket.id, leave);
   });
-  createGameEventBinder(gameContext, gameEvents)(eventListener);
-  createConjugationRaceEventBinder(createConjugationRaceEvents(gameContext))(eventListener);
   socket.emit('session:ready', { resumeToken: session.token });
 };

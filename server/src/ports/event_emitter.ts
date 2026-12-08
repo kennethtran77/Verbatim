@@ -1,10 +1,7 @@
-import { ServerToClientEvents } from "@verbatim/shared/events";
+import { ServerEventName, ServerEvents } from "@verbatim/shared/events";
 
-/** Emits an event with data to all players in a game */
+/** Sends server events to players. */
 export interface EventEmitterService {
-  emit<K extends keyof ServerToClientEvents>(
-    eventName: K,
-    gameCode: string,
-    ...args: Parameters<ServerToClientEvents[K]>
-  ): void;
+  /** Sends an event to each of the given players, wherever they are connected. */
+  emit<K extends ServerEventName>(eventName: K, playerIds: string[], ...args: ServerEvents[K]): void;
 }

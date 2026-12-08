@@ -47,7 +47,7 @@ describe('game event handling over an injected transport', () => {
     'rejects offline answers while %s without sending them',
     async state => {
       const { handler, send } = setup(state);
-      const result = await handler.emit('game:conjugationRace:submitAnswer', 'suis');
+      const result = await handler.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'suis' });
       expect(result.success).toBe(false);
       expect(send).not.toHaveBeenCalled();
     },

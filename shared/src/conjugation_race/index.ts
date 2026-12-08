@@ -12,6 +12,16 @@ export interface Verb {
   pronominal: boolean;
 }
 
+/** An answer to one verb of the race. An empty or blank answer skips the verb. */
+export interface AnswerSubmission {
+  /** Which verb this answers, counting from 1 (the player's verbsSeen when it was shown). An answer for a verb already passed is refused. */
+  verbNumber: number;
+  answer: string;
+}
+
+/** How long after a skip the same player must wait to skip again. */
+export const SKIP_COOLDOWN_MS = 2000;
+
 /** The server's reply to a submitted answer. */
 export interface AnswerResult {
   correct: boolean;

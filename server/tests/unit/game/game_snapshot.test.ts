@@ -18,7 +18,7 @@ describe('game snapshots across round transitions', () => {
     vi.advanceTimersByTime(5000);
     expect(game.state).toBe('active');
     expect([...game.players]).toEqual([first, second]);
-    expect(context.liveRepository.getPlayer(first.id).data).toBe(first);
+    expect(context.liveRepository.getPlayer(first.id)).toBe(first);
     const active = game.getConnectionData(first.id);
     expect(active.initialPlayers).toHaveLength(2);
     expect(active.conjugationRace).toMatchObject({ verbsSeen: 1, verbsCorrect: 0, verbsIncorrect: 0 });

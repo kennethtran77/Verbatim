@@ -26,9 +26,9 @@ describe('unjoined game expiry', () => {
     const { repository, create } = setup();
     const game = create();
     vi.advanceTimersByTime(UNJOINED_GAME_TTL_MS - 1);
-    expect(repository.getGame(game.code).data).toBe(game);
+    expect(repository.getGame(game.code)).toBe(game);
     vi.advanceTimersByTime(1);
-    expect(repository.getGame(game.code).data).toBeUndefined();
+    expect(repository.getGame(game.code)).toBeUndefined();
   });
 
   it('keeps a game that has a player', () => {
@@ -37,6 +37,6 @@ describe('unjoined game expiry', () => {
     const game = create();
     service.createPlayer('player-1', game, 'Kiwi');
     vi.advanceTimersByTime(UNJOINED_GAME_TTL_MS);
-    expect(repository.getGame(game.code).data).toBe(game);
+    expect(repository.getGame(game.code)).toBe(game);
   });
 });

@@ -1,15 +1,11 @@
 import { GAME_CODE_LENGTH } from "@verbatim/shared/game";
 
-export type GameCodeGenerator = (isCodeTaken: (code: string) => boolean) => GameCodeGeneratorService;
-
-/** Generates a unique game code.
- * @returns a random game code
- */
-export type GameCodeGeneratorService = () => string;
+/** Returns a random game code that no live game is using. */
+export type GenerateGameCode = () => string;
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-const createGameCodeGenerator: GameCodeGenerator = (isCodeTaken) => {
+const createGameCodeGenerator = (isCodeTaken: (code: string) => boolean): GenerateGameCode => {
   const generate = (): string => {
     let code = '';
     for (let i = 0; i < GAME_CODE_LENGTH; i++) {

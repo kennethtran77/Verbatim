@@ -6,6 +6,7 @@ export interface GameSession {
   id: number;
   store: Pick<GameStore, 'getState' | 'subscribe'>;
   setReady(): void;
+  /** Answers the verb on screen; a blank answer skips it. Does nothing while an answer is in flight, or for a skip during the skip cooldown. */
   submitAnswer(answer: string): Promise<void>;
   /** Stops applying server events; call when the session is no longer displayed. */
   close(): void;

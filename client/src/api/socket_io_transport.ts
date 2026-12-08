@@ -1,15 +1,16 @@
 import type { Socket } from 'socket.io-client';
-import type { Ack, ClientToServerEvents, ServerToClientEvents } from '@verbatim/shared/events';
+import type { SocketIORequests, SocketIOServerEvents } from '@verbatim/shared/socket_io';
 import type { ConnectionState } from './event_handler';
 import type { EventTransport, ServerEvent } from './event_transport';
 
 /** Bridge for Socket.IO's emit overloads; the transport port keeps callers typed. */
 interface SocketEmitter {
-  emit<R>(eventName: string, payload: unknown, acknowledge: Ack<R>): void;
+  /** `ack` is Socket.IO's acknowledgement: the callback it calls with the server's reply. */
+  emit<R>(eventName: string, payload: unknown, ack: (reply: R) => void): void;
 }
 
 export const createSocketIOTransport = (
-  socket: Socket<ServerToClientEvents, ClientToServerEvents>,
+  socket: Socket<SocketIOServerEvents, SocketIORequests>,
 ): EventTransport => {
   const emitter = socket as SocketEmitter;
   let state: ConnectionState = 'connecting';
@@ -38,9 +39,9 @@ export const createSocketIOTransport = (
       socket.onAny(receive);
       return () => { socket.offAny(receive); };
     },
-    send(eventName, args, acknowledge) {
+    send(eventName, args, onReply) {
       const payload = args.length > 0 ? args[0] : undefined;
-      emitter.emit(eventName, payload, acknowledge);
+      emitter.emit(eventName, payload, onReply);
     },
   };
 };

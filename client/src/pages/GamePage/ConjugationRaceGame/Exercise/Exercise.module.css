@@ -249,6 +249,29 @@
   align-items: center;
 }
 
+/* Skip, with the bar that drains while it is cooling down after a skip. */
+.skip {
+  position: relative;
+  display: inline-flex;
+}
+
+.cooldown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  background: var(--cahier-pencil-line);
+  transform-origin: left;
+  /* forwards, so it stays empty until it unmounts; a leaf with no fixed children to trap. */
+  animation: drain var(--cooldown) linear forwards;
+}
+
+@keyframes drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

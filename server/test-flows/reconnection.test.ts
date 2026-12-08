@@ -6,7 +6,7 @@ import { Server } from 'socket.io';
 import { createSocketIOConnectionHandler } from '../src/adapters/socket_io/connection';
 import { createSocketIOEventEmitter } from '../src/adapters/socket_io/event_emitter';
 import { GameContext } from '../src/features/game';
-import { createTestGameContext } from '../tests/helpers/game_context';
+import { createTestGameContext, createTestHandlers } from '../tests/helpers/game_context';
 import { createPlayerSessionService } from '../src/features/game/services/player_session_service';
 import { ConjugationRace } from '../src/features/conjugation-race/models/conjugation_race';
 import { Game } from '../src/features/game/models/game';
@@ -31,7 +31,9 @@ describe('game reconnection over Socket.IO', () => {
     io = new Server(http);
     const namespace = io.of('/api');
     context = createTestGameContext(createSocketIOEventEmitter(namespace)).context;
-    namespace.on('connection', createSocketIOConnectionHandler(context, createPlayerSessionService(randomUUID, 2500)));
+    namespace.on('connection', createSocketIOConnectionHandler(
+      createTestHandlers(context), createPlayerSessionService(randomUUID, 2500), context.liveGameService.leave, context.logger,
+    ));
     await new Promise<void>(resolve => http.listen(0, '127.0.0.1', resolve));
     url = `http://127.0.0.1:${(http.address() as AddressInfo).port}/api`;
   });
@@ -59,7 +61,7 @@ describe('game reconnection over Socket.IO', () => {
     expect(created.success).toBe(true);
     const joined = await client.emit('game:joinGame', { gameCode: created.data! });
     expect(joined.success).toBe(true);
-    return { game: context.liveRepository.getGame(created.data!).data!, playerId: joined.data!.playerId };
+    return { game: context.liveRepository.getGame(created.data!)!, playerId: joined.data!.playerId };
   };
 
   const raceOf = (game: Game) => game.modeLogic as ConjugationRace;
@@ -94,9 +96,9 @@ describe('game reconnection over Socket.IO', () => {
     const first = await connect();
     const { game, playerId } = await createGame(first);
     activate(game);
-    await first.emit('game:conjugationRace:submitAnswer', '');
+    await first.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: '' });
     const originalToken = storage.get('verbatim.resumeToken');
-    const originalPlayer = context.liveRepository.getPlayer(playerId).data;
+    const originalPlayer = context.liveRepository.getPlayer(playerId);
 
     // Simulate the old tab disappearing without allowing its client to reconnect.
     const originalSocket = [...io.of('/api').sockets.values()].find(socket => socket.rooms.has(playerId))!;
@@ -113,10 +115,10 @@ describe('game reconnection over Socket.IO', () => {
       conjugationRace: { verbsSeen: 2, verbsIncorrect: 1, currentVerb: raceOf(game).verbList[1] },
     });
     expect(storage.get('verbatim.resumeToken')).toBe(originalToken);
-    expect(context.liveRepository.getPlayer(playerId).data).toBe(originalPlayer);
+    expect(context.liveRepository.getPlayer(playerId)).toBe(originalPlayer);
     expect(game.players.size).toBe(1);
     await new Promise(resolve => setTimeout(resolve, 2600));
-    expect(context.liveRepository.getPlayer(playerId).data).toBe(originalPlayer);
+    expect(context.liveRepository.getPlayer(playerId)).toBe(originalPlayer);
   });
 
   it('reopens an active game with the same identity, full progress and private event delivery', async () => {
@@ -127,9 +129,9 @@ describe('game reconnection over Socket.IO', () => {
     await opponent.emit('game:joinGame', { gameCode: game.code });
     activate(game);
     // A wrong answer is a successful request with an incorrect result.
-    const answered = await first.emit('game:conjugationRace:submitAnswer', '');
+    const answered = await first.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'x' });
     expect(answered).toMatchObject({ success: true, data: { correct: false, nextVerb: raceOf(game).verbList[1] } });
-    const originalPlayer = context.liveRepository.getPlayer(playerId).data!;
+    const originalPlayer = context.liveRepository.getPlayer(playerId)!;
     expect(raceOf(game).getProgress(playerId)!.verbsSeen).toBe(2);
 
     storage.set('verbatim.resumeToken', originalToken);
@@ -141,11 +143,11 @@ describe('game reconnection over Socket.IO', () => {
     });
     expect(resumed.data!.conjugationRace!.leaderboard).toHaveLength(2);
     expect(resumed.data!.initialPlayers.every(p => !('verbResponses' in p))).toBe(true);
-    expect(context.liveRepository.getPlayer(playerId).data).toBe(originalPlayer);
+    expect(context.liveRepository.getPlayer(playerId)).toBe(originalPlayer);
     expect(game.players.size).toBe(2);
     const reopenedSession = (await initApi(reopened).joinGame(game.code)).data!;
     const opponentSession = (await initApi(opponent).joinGame(game.code)).data!;
-    await reopenedSession.submitAnswer('');
+    await reopenedSession.submitAnswer('x');
     // A following acknowledgement confirms the opponent's preceding packets were processed.
     await opponent.emit('game:getPlayer');
     expect(reopenedSession.store.getState().conjugationRace).toMatchObject({ verbsSeen: 3, currentVerb: raceOf(game).verbList[2] });
@@ -166,7 +168,7 @@ describe('game reconnection over Socket.IO', () => {
     socket.conn.close();
     await vi.waitFor(() => expect(state).toBe('disconnected'));
     expect(game.players.size).toBe(1);
-    expect((await client.emit('game:conjugationRace:submitAnswer', '')).success).toBe(false);
+    expect((await client.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: '' })).success).toBe(false);
     await vi.waitFor(() => expect(state).toBe('connected'), { timeout: 2500 });
     const resumed = await client.emit('game:joinGame', { gameCode: game.code });
     expect(resumed.data!.playerId).toBe(playerId);
@@ -190,7 +192,7 @@ describe('game reconnection over Socket.IO', () => {
     const late = await connect();
     expect((await late.emit('game:joinGame', { gameCode: game.code })).success).toBe(false);
     expect((await second.emit('game:leaveGame')).success).toBe(true);
-    expect(context.liveRepository.getGame(game.code).success).toBe(false);
+    expect(context.liveRepository.getGame(game.code)).toBeUndefined();
   });
 
   it('resumes ready state in a full lobby and rejects joining another game without leaving', async () => {
@@ -224,7 +226,7 @@ describe('game reconnection over Socket.IO', () => {
     [...io.of('/api').sockets.values()][0].conn.close();
     await vi.waitFor(() => expect(state).toBe('disconnected'));
     api.leaveGame();
-    await vi.waitFor(() => expect(context.liveRepository.getGame(game.code).success).toBe(false), { timeout: 2500 });
+    await vi.waitFor(() => expect(context.liveRepository.getGame(game.code)).toBeUndefined(), { timeout: 2500 });
     unsubscribe();
   });
 

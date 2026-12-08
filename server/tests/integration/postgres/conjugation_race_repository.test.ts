@@ -26,7 +26,7 @@ describe('PostgresConjugationRaceRepository', () => {
     game.startTime = new Date('2026-01-01T00:00:00Z');
     game.endTime = new Date('2026-01-01T00:01:00Z');
     race.start([new Player('player-1', code, 'Kiwi')]);
-    race.submitAnswer('player-1', 'x');
+    race.submitAnswer('player-1', 1, 'x');
     return { game, race };
   };
 

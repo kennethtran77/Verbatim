@@ -1,9 +1,10 @@
-import { ChangeEvent, FormEvent } from 'react';
+import { ChangeEvent, CSSProperties, FormEvent, KeyboardEvent } from 'react';
 
 import { Subject, Verb } from '@verbatim/shared/conjugation_race';
 import { AnswerRecord } from '../../../../api/game_store';
 import Button from '../../../../components/Button/Button';
 import NotebookPaper from '../NotebookPaper/NotebookPaper';
+import useUntil from '../../../../hooks/useUntil.hook';
 
 import styles from './Exercise.module.css';
 
@@ -16,6 +17,8 @@ export type ExerciseProps = {
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onSubmit: () => void;
   onSkip: () => void;
+  /** Skip is unavailable until this time (epoch milliseconds), after a skip. */
+  skipAvailableAt: number;
 };
 
 const PERSON: Record<Subject, string> = {
@@ -68,11 +71,22 @@ const AnswerLine = ({ record, number }: { record: AnswerRecord; number: number }
   </li>
 );
 
-const Exercise = ({ verb, number, history, value, onChange, onSubmit, onSkip }: ExerciseProps) => {
+const Exercise = ({ verb, number, history, value, onChange, onSubmit, onSkip, skipAvailableAt }: ExerciseProps) => {
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSubmit();
   };
+
+  // Holding a key down counts as one press: Enter checks once, Esc skips once.
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && e.repeat) e.preventDefault();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!e.repeat) onSkip();
+    }
+  };
+
+  const skipCoolingDown = useUntil(skipAvailableAt);
 
   const gender = GENDER[verb.subject];
   const firstHistoryNumber = number - history.length;
@@ -106,6 +120,7 @@ const Exercise = ({ verb, number, history, value, onChange, onSubmit, onSkip }: 
               type="text"
               value={value}
               onChange={onChange}
+              onKeyDown={handleKeyDown}
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
@@ -130,7 +145,18 @@ const Exercise = ({ verb, number, history, value, onChange, onSubmit, onSkip }: 
 
           <div className={styles.actions}>
             <Button type="purple" submit text="Check" trailing="↵" />
-            <Button type="white" text="Skip" onClick={onSkip} />
+            <span className={styles.skip}>
+              <Button type="white" text="Skip" trailing="esc" tooltip="Skip this verb (Esc)" onClick={onSkip} disabled={skipCoolingDown} />
+              {skipCoolingDown && (
+                // Drains over what is left of the cooldown; keyed so each skip starts a full bar.
+                <span
+                  key={skipAvailableAt}
+                  className={styles.cooldown}
+                  style={{ '--cooldown': `${Math.max(0, skipAvailableAt - Date.now())}ms` } as CSSProperties}
+                  aria-hidden="true"
+                />
+              )}
+            </span>
           </div>
         </form>
       </NotebookPaper>

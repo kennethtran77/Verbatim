@@ -1,15 +1,16 @@
-import { AnswerResult, LeaderboardValue, Verb } from "../conjugation_race";
+import { AnswerResult, AnswerSubmission, LeaderboardValue, Verb } from "../conjugation_race";
 import Response from "../response";
-import type { ClientRequest } from ".";
 
-export interface ConjugationRaceClientToServerEvents {
-  'game:conjugationRace:submitAnswer': ClientRequest<string, Response<AnswerResult>>;
+/** Requests a client sends during a Conjugation Race: what each sends, and what the server replies. */
+export interface ConjugationRaceRequests {
+  'game:conjugationRace:submitAnswer': { payload: AnswerSubmission; reply: Response<AnswerResult> };
 }
 
-export interface ConjugationRaceServerToClientEvents {
-  'game:conjugationRace:leaderboardChange': (leaderboard: LeaderboardValue[]) => void;
-  'game:conjugationRace:verbsSeenChange': (verbsSeen: number) => void;
-  'game:conjugationRace:verbsCorrectChange': (verbsCorrect: number) => void;
-  'game:conjugationRace:verbsIncorrectChange': (payload: { correctAnswer: string; newVerbsIncorrect: number }) => void;
-  'game:conjugationRace:gameStart': (firstVerb: Verb) => void;
+/** Events the server sends during a Conjugation Race, with the arguments each carries. */
+export interface ConjugationRaceServerEvents {
+  'game:conjugationRace:leaderboardChange': [leaderboard: LeaderboardValue[]];
+  'game:conjugationRace:verbsSeenChange': [verbsSeen: number];
+  'game:conjugationRace:verbsCorrectChange': [verbsCorrect: number];
+  'game:conjugationRace:verbsIncorrectChange': [payload: { correctAnswer: string; newVerbsIncorrect: number }];
+  'game:conjugationRace:gameStart': [firstVerb: Verb];
 }

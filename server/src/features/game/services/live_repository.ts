@@ -1,19 +1,16 @@
 import { Game } from "../models/game";
 import { Player } from "../models/player";
-import Response from "@verbatim/shared/response";
 
-/** Holds players and games and ways to add, remove, and fetch them. */
+/** Holds live players and games. Lookups return undefined when nothing matches. */
 export interface LiveGameRepository {
-  /** Add a player to the game store. Returns whether add was successful. */
-  addPlayer: (player: Player) => Response;
-  /** Removes a player from the game store. Returns whether remove was successful. */
-  removePlayer: (playerId: string) => Response;
-  /** Add a game to the game store. Returns whether add was successful. */
-  addGame: (game: Game) => Response;
-  /** Removes a game from the game store. Returns whether remove was successful. */
-  removeGame: (gameCode: string) => Response;
-  getPlayer: (playerId: string) => Response<Player>;
-  getGame: (gameCode: string) => Response<Game>;
+  addPlayer: (player: Player) => void;
+  /** Returns whether a player was removed. */
+  removePlayer: (playerId: string) => boolean;
+  addGame: (game: Game) => void;
+  /** Returns whether a game was removed. */
+  removeGame: (gameCode: string) => boolean;
+  getPlayer: (playerId: string) => Player | undefined;
+  getGame: (gameCode: string) => Game | undefined;
 }
 
 /** Returns a repository of live games that uses memory and the Map data structure. */
@@ -24,70 +21,12 @@ const createMemLiveGameRepository = (): LiveGameRepository => {
   const players: Map<string, Player> = new Map();
 
   return {
-    addPlayer: (player: Player) => {
-      players.set(player.id, player);
-
-      return {
-        success: true,
-        message: "Successfully added player."
-      };
-    },
-    removePlayer: (playerId: string) => {
-      const success = players.delete(playerId);
-
-      return {
-        success,
-        message: success ? "Successfully deleted player." : "No player with the given id exists."
-      }
-    },
-    addGame: (game: Game) => {
-      games.set(game.code, game);
-
-      return {
-        success: true,
-        message: "Successfuly added game."
-      };
-    },
-    removeGame: (gameCode: string) => {
-      const success = games.delete(gameCode);
-
-      return {
-        success,
-        message: success ? "Successfully deleted game." : "No game with the given code exists."
-      }
-    },
-    getPlayer: (playerId) => {
-      const player = players.get(playerId);
-
-      if (!player) {
-        return {
-          success: false,
-          message: "No player with the given id exists.",
-        };
-      }
-    
-      return {
-        success: true,
-        message: "Successfully fetched player.",
-        data: player
-      };
-    },
-    getGame: (gameCode) => {
-      const game = games.get(gameCode);
-
-      if (!game) {
-        return {
-          success: false,
-          message: "No game with the given code exists.",
-        };
-      }
-    
-      return {
-        success: true,
-        message: "Successfully fetched game.",
-        data: game
-      };
-    }
+    addPlayer: (player) => { players.set(player.id, player); },
+    removePlayer: (playerId) => players.delete(playerId),
+    addGame: (game) => { games.set(game.code, game); },
+    removeGame: (gameCode) => games.delete(gameCode),
+    getPlayer: (playerId) => players.get(playerId),
+    getGame: (gameCode) => games.get(gameCode),
   };
 };
 

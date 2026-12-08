@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import { ClientToServerEvents, ServerToClientEvents } from '@verbatim/shared/events';
+import type { SocketIORequests, SocketIOServerEvents } from '@verbatim/shared/socket_io';
 import { createGameEventHandler } from './game_event_handler';
 import { createSocketIOTransport } from './socket_io_transport';
 
@@ -13,7 +13,7 @@ export const createSocketEventHandler = (url: string) => {
   } catch {
     /* Storage may be disabled. */
   }
-  const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(url, {
+  const socket: Socket<SocketIOServerEvents, SocketIORequests> = io(url, {
     autoConnect: false,
     auth: callback => callback({ resumeToken }),
   });

@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createGameContext, createGameEvents } from '../../../src/features/game';
+import { createGameContext, createGameHandlers } from '../../../src/features/game';
 import createMemLiveGameRepository from '../../../src/features/game/services/live_repository';
 import { GameModeFactory } from '../../../src/features/game/models/game_mode';
-import { EventListenerService } from '../../../src/ports/event_listener';
-
-const listener: EventListenerService = { listen: vi.fn(), onDisconnect: vi.fn(), subscribe: vi.fn(), unsubscribe: vi.fn() };
+import { createTestLogger, send } from '../../helpers/game_context';
 
 describe('registered gamemodes', () => {
   afterEach(() => vi.useRealTimers());
@@ -18,13 +16,13 @@ describe('registered gamemodes', () => {
       snapshot: playerId => ({ counter: playerId.length }),
       save,
     });
-    const context = createGameContext('prod', { emit: vi.fn() }, createMemLiveGameRepository(), { 'test-mode': createTestMode });
-    const events = createGameEvents(listener, context);
+    const context = createGameContext(createTestLogger(), { emit: vi.fn() }, createMemLiveGameRepository(), { 'test-mode': createTestMode });
+    const handlers = createGameHandlers(context);
 
-    const code = events.handleCreateGameEvent('test-mode', { minutes: 0, seconds: 30 }, ['PRESENT'], 2).data!;
-    const game = context.liveRepository.getGame(code).data!;
-    ['a', 'bb'].forEach(id => events.handleJoinGameEvent(id, code));
-    ['a', 'bb'].forEach(id => events.handleSetReadyEvent(id));
+    const code = send(handlers, 'game:createGame', 'a', { mode: 'test-mode', duration: { minutes: 0, seconds: 30 }, tenses: ['PRESENT'], maxPlayers: 2 }).data!;
+    const game = context.liveRepository.getGame(code)!;
+    ['a', 'bb'].forEach(id => send(handlers, 'game:joinGame', id, { gameCode: code }));
+    ['a', 'bb'].forEach(id => send(handlers, 'game:setReady', id));
     vi.advanceTimersByTime(5000);
 
     expect(start).toHaveBeenCalledExactlyOnceWith([...game.players]);
@@ -35,8 +33,8 @@ describe('registered gamemodes', () => {
   });
 
   it('rejects a mode that is not registered', () => {
-    const context = createGameContext('prod', { emit: vi.fn() }, createMemLiveGameRepository(), {});
-    const res = createGameEvents(listener, context).handleCreateGameEvent('conjugation-race', { minutes: 1, seconds: 0 }, ['PRESENT'], 2);
+    const context = createGameContext(createTestLogger(), { emit: vi.fn() }, createMemLiveGameRepository(), {});
+    const res = send(createGameHandlers(context), 'game:createGame', 'a', { mode: 'conjugation-race', duration: { minutes: 1, seconds: 0 }, tenses: ['PRESENT'], maxPlayers: 2 });
     expect(res).toMatchObject({ success: false, message: 'Invalid gamemode.' });
   });
 });

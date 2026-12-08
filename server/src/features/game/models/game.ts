@@ -1,6 +1,7 @@
 import { Player, toPublicPlayer } from "./player";
 import { GameModeFactory, GameModeLogic } from "./game_mode";
 import { Duration, GameConnectionData, GameSettings, GameState } from "@verbatim/shared/game";
+import { ServerEventName, ServerEvents } from "@verbatim/shared/events";
 import { EventEmitterService } from "../../../ports/event_emitter";
 
 export { GameState, GameConnectionData, GameSettings, Duration } from "@verbatim/shared/game";
@@ -49,6 +50,11 @@ export class Game {
     };
   }
 
+  /** Sends an event to every player currently in this game. */
+  broadcast<K extends ServerEventName>(eventName: K, ...args: ServerEvents[K]) {
+    this.eventEmitter.emit(eventName, [...this.players].map(player => player.id), ...args);
+  }
+
   getPlayer(playerId: string): Player | undefined {
     return [...this.players].find(p => p.id === playerId);
   }
@@ -56,28 +62,28 @@ export class Game {
   /** Update game state and notify listeners */
   setState(newState: GameState) {
     this.state = newState;
-    this.eventEmitter.emit('game:stateChange', this.code, newState);
+    this.broadcast('game:stateChange', newState);
   }
 
   /** Update the countdown counter and notify listeners */
   setCounter(newCounter: number) {
     this.counter = newCounter;
-    this.eventEmitter.emit('game:counterChange', this.code, newCounter);
+    this.broadcast('game:counterChange', newCounter);
   }
 
   /** Add a player to the game and notify other players */
   addPlayer(player: Player) {
     this.players.add(player);
-    this.eventEmitter.emit('game:playerJoined', this.code, toPublicPlayer(player));
+    this.broadcast('game:playerJoined', toPublicPlayer(player));
   }
 
-  /** Remove a player from the game and notify other players. Returns the removed player, or null */
+  /** Remove a player from the game and notify the players who remain. Returns the removed player, or null */
   removePlayer(playerId: string): Player | null {
     const player = this.getPlayer(playerId);
     if (!player) return null;
 
     this.players.delete(player);
-    this.eventEmitter.emit('game:playerQuit', this.code, toPublicPlayer(player));
+    this.broadcast('game:playerQuit', toPublicPlayer(player));
     return player;
   }
 
@@ -87,7 +93,7 @@ export class Game {
     if (this.state !== 'waiting' || !player || player.ready) return false;
 
     player.ready = true;
-    this.eventEmitter.emit('game:playerReadyChange', this.code, { playerId, newReadyState: true });
+    this.broadcast('game:playerReadyChange', { playerId, newReadyState: true });
     return true;
   }
 
@@ -96,9 +102,9 @@ export class Game {
     return this.players.size > 1 && [...this.players].every(player => player.ready);
   }
 
-  /** Notify listeners that this game is being destroyed. */
+  /** Tell this game's players it is being destroyed; call before removing them. */
   notifyDestroyed() {
-    this.eventEmitter.emit('game:destroy', this.code);
+    this.broadcast('game:destroy');
   }
 
   /*
