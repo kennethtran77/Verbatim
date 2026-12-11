@@ -1,7 +1,7 @@
 # Verbatim
 Compete with others in real-time French language exercises.
 
-[Live deployment](https://verbatim.adaptable.app/)
+[Live deployment](https://verbatim-v13c.onrender.com/)
 
 ## Features
 
@@ -11,20 +11,22 @@ Compete with others in real-time French language exercises.
 
 ## Installation & Running
 
-Install dependencies:
+From the repository root, install dependencies:
 `
 npm install
 `
 
-Inside server folder, run to bundle and compile frontend and backend source code:
+Bundle and compile the frontend and backend source code:
 `
 npm run bundle
 `
 
-Serve:
+Serve, from the server folder with `ENV=prod` set:
 `
 npm run start
 `
+
+Without `PGHOST` set, the server runs without a database and does not save finished games.
 
 ## Todo
 * Store user data and game logs in database
