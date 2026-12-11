@@ -58,7 +58,7 @@ Postgres supports REST history and end-of-game persistence. [infra/init_db.sql](
 - `npm run db:test:up` / `npm run db:test:down` — start the test database on port 5433 and wait for readiness / stop it and remove its volumes.
 - `npm run db:test:reset` — drop and recreate the test database's public schema using `init_db.sql`; the test container must already be running.
 
-The server loads `server/.env` when launched through its workspace scripts. Configure `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, and `PGPORT` for the dev database. Integration tests use the fixed local test connection in [server/tests/helpers/test_db.ts](server/tests/helpers/test_db.ts).
+The server loads `server/.env` when launched through its workspace scripts. Configure `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, and `PGPORT` for the dev database. Without `PGHOST` the server runs with no database: games play normally, finished games are discarded through [discard.ts](server/src/features/conjugation-race/adapters/discard.ts), and the history routes are not mounted. Integration tests use the fixed local test connection in [server/tests/helpers/test_db.ts](server/tests/helpers/test_db.ts).
 
 Other server variables are `PORT` (default 8000), `FRONTEND_URL` (default `http://localhost:3000`, used for CORS), and `ENV` (`dev` | `prod`). With `ENV=prod`, the server serves the bundled SPA from `server/dist/public/`.
 

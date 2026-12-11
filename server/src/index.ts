@@ -20,6 +20,7 @@ import { createSocketIOEventEmitter } from './adapters/socket_io/event_emitter';
 import { createExpressRouter } from './adapters/express/router';
 import { createInMemoryLiveGameRepository } from './features/game/adapters/memory';
 import { createPostgresConjugationRaceRepository } from './features/conjugation-race/adapters/postgres';
+import { createDiscardingConjugationRaceRepository } from './features/conjugation-race/adapters/discard';
 import { createPostgresGameRepository } from './features/game/adapters/postgres';
 import { RouteBinder } from './ports/router';
 import { createConsoleLogger } from './adapters/console/logger';
@@ -52,20 +53,22 @@ server.listen(PORT, () => {
 
 // Adapters
 const gameNamespace = io.of('/api');
-const pool = new Pool();
-
-pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
-  process.exit(-1);
-});
-
 const eventEmitter = createSocketIOEventEmitter(gameNamespace);
 const logger = createConsoleLogger(env);
 
+// History needs Postgres; without PGHOST the server runs games but keeps no history.
+const pool = process.env.PGHOST ? new Pool() : undefined;
+pool?.on('error', (err) => {
+  console.error('Unexpected error on idle client', err);
+  process.exit(-1);
+});
+if (!pool) console.warn('No database configured (PGHOST is unset): finished games will not be saved.');
+
 // Repositories
 const liveGameRepository = createInMemoryLiveGameRepository();
-const gameRepository = createPostgresGameRepository(pool);
-const conjugationRaceRepository = createPostgresConjugationRaceRepository(pool);
+const conjugationRaceRepository = pool
+  ? createPostgresConjugationRaceRepository(pool)
+  : createDiscardingConjugationRaceRepository();
 
 // Gamemodes, by id. Adding a mode means registering it here.
 const gameModes: GameModes = {
@@ -94,8 +97,10 @@ const mountRoutes = (path: string, bindRoutes: RouteBinder) => {
 app.get('/api', (req, res) => {
   res.json({ success: true, message: 'API is running' });
 });
-mountRoutes('/api/game', createGameRoutes(gameRepository));
-mountRoutes('/api/conjugation', createConjugationRaceRoutes(conjugationRaceRepository));
+if (pool) {
+  mountRoutes('/api/game', createGameRoutes(createPostgresGameRepository(pool)));
+  mountRoutes('/api/conjugation', createConjugationRaceRoutes(conjugationRaceRepository));
+}
 app.use('/api', (req, res) => {
   res.status(404).json({ success: false, message: 'Not found.' });
 });
