@@ -39,18 +39,18 @@ const renderSetup = (meta: GameModeMeta, setup: GameSetup): ReactNode => {
 
 /** The shell's part of a create page: the top bar, the request and its errors. The mode draws the rest. */
 const CreateGameForm = ({ meta }: { meta: GameModeMeta }) => {
-  const { getApi } = useServices();
+  const { api } = useServices();
   const navigate = useNavigate();
   const [modalMessage, setModalMessage] = useState('');
 
   const handleCreate = useCallback(async ({ duration, tenses, maxPlayers }: GameSetupSettings) => {
-    const res: Response<string> = await getApi().createGame(meta.value, duration, tenses, maxPlayers);
+    const res: Response<string> = await api.createGame(meta.value, duration, tenses, maxPlayers);
     if (!res.success) {
       setModalMessage(res.message);
     } else {
       navigate(`/game/${res.data}`);
     }
-  }, [meta.value, getApi, navigate]);
+  }, [meta.value, api, navigate]);
 
   return (
     <Page maxWidth={1184} padding="24px 32px 64px">

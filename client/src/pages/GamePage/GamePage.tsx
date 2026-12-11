@@ -3,7 +3,7 @@ import LoadingPage from "../LoadingPage/LoadingPage";
 import GameLobby from "./GameLobby/GameLobby";
 import useGameSession, { useGameView } from "../../hooks/useGameSession.hook";
 import ConjugationRaceGame from "./ConjugationRaceGame/ConjugationRaceGame";
-import { GameSession } from '../../api/game';
+import { GameSession } from '../../api/game_session';
 import Page from '../../components/Page/Page';
 import Card from '../../components/Card/Card';
 import Stack from '../../components/Stack/Stack';

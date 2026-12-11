@@ -1,11 +1,12 @@
 import { io, Socket } from 'socket.io-client';
 import type { SocketIORequests, SocketIOServerEvents } from '@verbatim/shared/socket_io';
-import { createGameEventHandler } from './game_event_handler';
+import { createRequestClient } from './request_client';
 import { createSocketIOTransport } from './socket_io_transport';
 
 const SESSION_KEY = 'verbatim.resumeToken';
 
-export const createSocketEventHandler = (url: string) => {
+/** Connects to the server over Socket.IO, resuming this browser's player, and returns the request client. */
+export const createSocketRequestClient = (url: string) => {
   let resumeToken: string | null = null;
   // Keep one player per browser profile so a new tab can resume a closed tab's game.
   try {
@@ -21,7 +22,7 @@ export const createSocketEventHandler = (url: string) => {
     resumeToken = session.resumeToken;
     try { localStorage.setItem(SESSION_KEY, resumeToken); } catch { /* In-memory reconnection still works. */ }
   });
-  const eventHandler = createGameEventHandler(createSocketIOTransport(socket));
+  const requests = createRequestClient(createSocketIOTransport(socket));
   socket.connect();
-  return eventHandler;
+  return requests;
 };

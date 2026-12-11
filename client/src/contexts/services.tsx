@@ -1,25 +1,19 @@
-import { Context, createContext, FunctionComponent, ReactNode, useContext } from "react";
-import IApi from "../api";
+import { createContext, ReactNode, useContext } from "react";
+import { Api } from "../api/api";
 import { SoundPlayer } from "../sound/sound_player";
 
-export interface ServiceContextProps {
-  getApi: () => IApi;
-  getSound: () => SoundPlayer;
-  children?: ReactNode
+/** The app's services, built once at startup in index.tsx. */
+export interface Services {
+  api: Api;
+  sound: SoundPlayer;
 }
 
-const ServiceContext: Context<ServiceContextProps> = createContext<ServiceContextProps>({} as ServiceContextProps);
+const ServiceContext = createContext<Services>({} as Services);
 
 export const useServices = () => useContext(ServiceContext);
 
-export const ServiceProvider: FunctionComponent<ServiceContextProps> = ({
-  getApi,
-  getSound,
-  children
-}) => {
-  return (
-    <ServiceContext.Provider value={{ getApi, getSound }}>
-      {children}
-    </ServiceContext.Provider>
-  )
-}
+export const ServiceProvider = ({ api, sound, children }: Services & { children?: ReactNode }) => (
+  <ServiceContext.Provider value={{ api, sound }}>
+    {children}
+  </ServiceContext.Provider>
+);

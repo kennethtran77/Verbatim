@@ -9,7 +9,7 @@ import Home from './pages/Home/Home';
 import JoinGame from './pages/JoinGame/JoinGame';
 
 function App() {
-  const { getApi } = useServices();
+  const { api } = useServices();
   const location = useLocation();
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
@@ -21,26 +21,26 @@ function App() {
   useEffect(() => {
     let checked = false;
     let active = true;
-    const unsubscribe = getApi().onConnectionChange(async state => {
+    const unsubscribe = api.onConnectionChange(async state => {
       if (state !== 'connected' || checked) return;
       checked = true;
       const path = currentPath.current;
       if (path !== '/') return;
-      const response = await getApi().getPlayer();
+      const response = await api.getPlayer();
       if (active && currentPath.current === path && response.data) {
         navigateRef.current(`/game/${response.data.gameCode}`, { replace: true });
       }
     });
     return () => { active = false; unsubscribe(); };
-  }, [getApi]);
+  }, [api]);
 
   useEffect(() => {
     // detect route changes
     if (previousPath.current.startsWith('/game/') && !location.pathname.startsWith('/game/')) {
-      getApi().leaveGame();
+      api.leaveGame();
     }
     previousPath.current = location.pathname;
-  }, [location, getApi])
+  }, [location, api])
 
   return (
     <Background>

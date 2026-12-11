@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ConnectionState } from '../../src/api/event_handler';
 import type { EventTransport, ServerEvent } from '../../src/api/event_transport';
-import { createGameEventHandler } from '../../src/api/game_event_handler';
-import type { EventHandler } from '../../src/api/event_handler';
+import { createRequestClient, type ConnectionState, type RequestClient } from '../../src/api/request_client';
 
 const setup = (initialState: ConnectionState = 'connected') => {
   let state = initialState;
@@ -11,7 +9,8 @@ const setup = (initialState: ConnectionState = 'connected') => {
   const send = vi.fn<EventTransport['send']>();
   const transport: EventTransport = {
     isReady: () => state === 'connected',
-    send,
+    // A mock cannot carry send's generic signature, so it is cast where it stands in for it.
+    send: send as EventTransport['send'],
     onConnectionChange(listener) {
       connectionListeners.add(listener);
       listener(state);
@@ -24,7 +23,7 @@ const setup = (initialState: ConnectionState = 'connected') => {
   };
 
   return {
-    handler: createGameEventHandler(transport),
+    handler: createRequestClient(transport),
     send,
     changeConnection(next: ConnectionState) {
       state = next;
@@ -47,7 +46,7 @@ describe('game event handling over an injected transport', () => {
     'rejects offline answers while %s without sending them',
     async state => {
       const { handler, send } = setup(state);
-      const result = await handler.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'suis' });
+      const result = await handler.send('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'suis' });
       expect(result.success).toBe(false);
       expect(send).not.toHaveBeenCalled();
     },
@@ -55,7 +54,7 @@ describe('game event handling over an injected transport', () => {
 
   it('returns an acknowledgement and keeps it after the timeout deadline', async () => {
     const { handler, send } = setup();
-    const request = handler.emit('game:getStatus', { gameCode: 'ABCDEF' });
+    const request = handler.send('game:getStatus', { gameCode: 'ABCDEF' });
     const response = { success: true, message: 'Found', data: 'waiting' as const };
     send.mock.calls[0][2](response);
     vi.advanceTimersByTime(5000);
@@ -65,21 +64,21 @@ describe('game event handling over an injected transport', () => {
 
   it('settles outstanding requests on disconnect and accepts new requests after reconnecting', async () => {
     const { handler, send, changeConnection } = setup();
-    const first = handler.emit('game:getPlayer');
-    const join = handler.emit('game:joinGame', { gameCode: 'ABCDEF' });
+    const first = handler.send('game:getPlayer');
+    const join = handler.send('game:joinGame', { gameCode: 'ABCDEF' });
     changeConnection('disconnected');
     const results = await Promise.all([first, join]);
     expect(results.every(result => !result.success)).toBe(true);
 
     changeConnection('connected');
-    const next = handler.emit('game:getStatus', { gameCode: 'ABCDEF' });
+    const next = handler.send('game:getStatus', { gameCode: 'ABCDEF' });
     send.mock.calls[2][2]({ success: true, message: 'Found', data: 'waiting' });
     await expect(next).resolves.toMatchObject({ success: true, data: 'waiting' });
   });
 
-  describe('emitAndListen', () => {
-    const join = (handler: EventHandler, onEvent: (event: ServerEvent) => void) =>
-      handler.emitAndListen('game:joinGame', [{ gameCode: 'ABCDEF' }], onEvent);
+  describe('sendAndListen', () => {
+    const join = (handler: RequestClient, onEvent: (event: ServerEvent) => void) =>
+      handler.sendAndListen('game:joinGame', [{ gameCode: 'ABCDEF' }], onEvent);
 
     it('delivers every event after the reply, including those before the promise resumes', async () => {
       const { handler, send, receive } = setup();

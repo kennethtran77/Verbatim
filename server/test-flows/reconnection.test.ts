@@ -10,9 +10,9 @@ import { createTestGameContext, createTestHandlers } from '../tests/helpers/game
 import { createPlayerSessionService } from '../src/features/game/services/player_session_service';
 import { ConjugationRace } from '../src/features/conjugation-race/models/conjugation_race';
 import { Game } from '../src/features/game/models/game';
-import { createSocketEventHandler } from '../../client/src/api/socket';
-import { ConnectionState, EventHandler } from '../../client/src/api/event_handler';
-import initApi from '../../client/src/api/api';
+import { createSocketRequestClient } from '../../client/src/api/socket';
+import { ConnectionState, RequestClient } from '../../client/src/api/request_client';
+import { createApi } from '../../client/src/api/api';
 
 // Exercise the actual client transport, server adapter and game handlers without Postgres.
 describe('game reconnection over Socket.IO', () => {
@@ -46,7 +46,7 @@ describe('game reconnection over Socket.IO', () => {
 
   const connect = async (fresh = false) => {
     if (fresh) storage.clear();
-    const client = createSocketEventHandler(url);
+    const client = createSocketRequestClient(url);
     let state: ConnectionState = 'connecting';
     const unsubscribe = client.onConnectionChange(value => { state = value; });
     await vi.waitFor(() => expect(state).toBe('connected'));
@@ -54,12 +54,12 @@ describe('game reconnection over Socket.IO', () => {
     return client;
   };
 
-  const createGame = async (client: EventHandler) => {
-    const created = await client.emit('game:createGame', {
+  const createGame = async (client: RequestClient) => {
+    const created = await client.send('game:createGame', {
       mode: 'conjugation-race', duration: { minutes: 2, seconds: 0 }, tenses: ['PRESENT'], maxPlayers: 2,
     });
     expect(created.success).toBe(true);
-    const joined = await client.emit('game:joinGame', { gameCode: created.data! });
+    const joined = await client.send('game:joinGame', { gameCode: created.data! });
     expect(joined.success).toBe(true);
     return { game: context.liveRepository.getGame(created.data!)!, playerId: joined.data!.playerId };
   };
@@ -81,13 +81,13 @@ describe('game reconnection over Socket.IO', () => {
     const unsubscribe = first.onConnectionChange(state => { firstState = state; });
 
     const second = await connect();
-    const joined = await second.emit('game:joinGame', { gameCode: game.code });
+    const joined = await second.send('game:joinGame', { gameCode: game.code });
     expect(joined.success).toBe(true);
     expect(joined.data!.playerId).toBe(playerId);
     expect(storage.get('verbatim.resumeToken')).toBe(originalToken);
     await vi.waitFor(() => expect(firstState).toBe('unavailable'));
-    expect((await first.emit('game:getPlayer')).success).toBe(false);
-    expect((await second.emit('game:getPlayer')).data?.id).toBe(playerId);
+    expect((await first.send('game:getPlayer')).success).toBe(false);
+    expect((await second.send('game:getPlayer')).data?.id).toBe(playerId);
     expect(game.players.size).toBe(1);
     unsubscribe();
   });
@@ -96,7 +96,7 @@ describe('game reconnection over Socket.IO', () => {
     const first = await connect();
     const { game, playerId } = await createGame(first);
     activate(game);
-    await first.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: '' });
+    await first.send('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: '' });
     const originalToken = storage.get('verbatim.resumeToken');
     const originalPlayer = context.liveRepository.getPlayer(playerId);
 
@@ -108,7 +108,7 @@ describe('game reconnection over Socket.IO', () => {
     // A fresh tab has no tab-scoped token; only localStorage survives.
     vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: vi.fn() });
     const reopened = await connect();
-    const resumed = await reopened.emit('game:joinGame', { gameCode: game.code });
+    const resumed = await reopened.send('game:joinGame', { gameCode: game.code });
     expect(resumed.success).toBe(true);
     expect(resumed.data).toMatchObject({
       playerId, state: 'active', counter: 83,
@@ -126,17 +126,17 @@ describe('game reconnection over Socket.IO', () => {
     const { game, playerId } = await createGame(first);
     const originalToken = storage.get('verbatim.resumeToken')!;
     const opponent = await connect(true);
-    await opponent.emit('game:joinGame', { gameCode: game.code });
+    await opponent.send('game:joinGame', { gameCode: game.code });
     activate(game);
     // A wrong answer is a successful request with an incorrect result.
-    const answered = await first.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'x' });
+    const answered = await first.send('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'x' });
     expect(answered).toMatchObject({ success: true, data: { correct: false, nextVerb: raceOf(game).verbList[1] } });
     const originalPlayer = context.liveRepository.getPlayer(playerId)!;
     expect(raceOf(game).getProgress(playerId)!.verbsSeen).toBe(2);
 
     storage.set('verbatim.resumeToken', originalToken);
     const reopened = await connect();
-    const resumed = await reopened.emit('game:joinGame', { gameCode: game.code });
+    const resumed = await reopened.send('game:joinGame', { gameCode: game.code });
     expect(resumed.data).toMatchObject({
       playerId, state: 'active', counter: 83,
       conjugationRace: { verbsSeen: 2, verbsIncorrect: 1, currentVerb: raceOf(game).verbList[1] },
@@ -145,11 +145,11 @@ describe('game reconnection over Socket.IO', () => {
     expect(resumed.data!.initialPlayers.every(p => !('verbResponses' in p))).toBe(true);
     expect(context.liveRepository.getPlayer(playerId)).toBe(originalPlayer);
     expect(game.players.size).toBe(2);
-    const reopenedSession = (await initApi(reopened).joinGame(game.code)).data!;
-    const opponentSession = (await initApi(opponent).joinGame(game.code)).data!;
+    const reopenedSession = (await createApi(reopened).joinGame(game.code)).data!;
+    const opponentSession = (await createApi(opponent).joinGame(game.code)).data!;
     await reopenedSession.submitAnswer('x');
     // A following acknowledgement confirms the opponent's preceding packets were processed.
-    await opponent.emit('game:getPlayer');
+    await opponent.send('game:getPlayer');
     expect(reopenedSession.store.getState().conjugationRace).toMatchObject({ verbsSeen: 3, currentVerb: raceOf(game).verbList[2] });
     expect(opponentSession.store.getState().conjugationRace!.verbsSeen).toBe(1);
     // Expiry of the replaced transport must not remove the resumed player.
@@ -168,9 +168,9 @@ describe('game reconnection over Socket.IO', () => {
     socket.conn.close();
     await vi.waitFor(() => expect(state).toBe('disconnected'));
     expect(game.players.size).toBe(1);
-    expect((await client.emit('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: '' })).success).toBe(false);
+    expect((await client.send('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: '' })).success).toBe(false);
     await vi.waitFor(() => expect(state).toBe('connected'), { timeout: 2500 });
-    const resumed = await client.emit('game:joinGame', { gameCode: game.code });
+    const resumed = await client.send('game:joinGame', { gameCode: game.code });
     expect(resumed.data!.playerId).toBe(playerId);
     expect(resumed.data!.conjugationRace!.verbsSeen).toBe(1);
     unsubscribe();
@@ -181,7 +181,7 @@ describe('game reconnection over Socket.IO', () => {
     const { game, playerId } = await createGame(first);
     const token = storage.get('verbatim.resumeToken')!;
     const second = await connect(true);
-    await second.emit('game:joinGame', { gameCode: game.code });
+    await second.send('game:joinGame', { gameCode: game.code });
     activate(game);
     const originalSocket = [...io.of('/api').sockets.values()].find(socket => socket.rooms.has(playerId))!;
     originalSocket.disconnect(true);
@@ -190,36 +190,36 @@ describe('game reconnection over Socket.IO', () => {
     expect(game.state).toBe('ending');
     storage.set('verbatim.resumeToken', token);
     const late = await connect();
-    expect((await late.emit('game:joinGame', { gameCode: game.code })).success).toBe(false);
-    expect((await second.emit('game:leaveGame')).success).toBe(true);
+    expect((await late.send('game:joinGame', { gameCode: game.code })).success).toBe(false);
+    expect((await second.send('game:leaveGame')).success).toBe(true);
     expect(context.liveRepository.getGame(game.code)).toBeUndefined();
   });
 
   it('resumes ready state in a full lobby and rejects joining another game without leaving', async () => {
     const client = await connect();
     const { game, playerId } = await createGame(client);
-    await client.emit('game:setReady');
+    await client.send('game:setReady');
     game.settings.maxPlayers = 1;
-    const resumed = await client.emit('game:joinGame', { gameCode: game.code });
+    const resumed = await client.send('game:joinGame', { gameCode: game.code });
     expect(resumed.data!.initialPlayers).toContainEqual(expect.objectContaining({ id: playerId, ready: true }));
     expect(game.players.size).toBe(1);
     const other = context.liveGameService.createGame({ ...game.settings, maxPlayers: 2 });
-    expect((await client.emit('game:joinGame', { gameCode: other.code })).success).toBe(false);
+    expect((await client.send('game:joinGame', { gameCode: other.code })).success).toBe(false);
   });
 
   it('rejects a new player once the lobby reaches the chosen player limit', async () => {
     const host = await connect();
     const { game } = await createGame(host);
     expect(game.settings.maxPlayers).toBe(2);
-    expect((await (await connect(true)).emit('game:joinGame', { gameCode: game.code })).success).toBe(true);
-    const third = await (await connect(true)).emit('game:joinGame', { gameCode: game.code });
+    expect((await (await connect(true)).send('game:joinGame', { gameCode: game.code })).success).toBe(true);
+    const third = await (await connect(true)).send('game:joinGame', { gameCode: game.code });
     expect(third).toMatchObject({ success: false, message: 'The game is already full.' });
     expect(game.players.size).toBe(2);
   });
 
   it('honors an explicit leave requested while offline on the next connection', async () => {
     const client = await connect();
-    const api = initApi(client);
+    const api = createApi(client);
     const { game } = await createGame(client);
     let state: ConnectionState = 'connected';
     const unsubscribe = api.onConnectionChange(value => { state = value; });
@@ -233,16 +233,16 @@ describe('game reconnection over Socket.IO', () => {
   it('keeps a joined session in step with server updates until it is closed', async () => {
     const client = await connect();
     const { game } = await createGame(client);
-    const session = (await initApi(client).joinGame(game.code)).data!;
+    const session = (await createApi(client).joinGame(game.code)).data!;
     game.setState('active');
     game.setCounter(42);
     // A following acknowledgement confirms preceding server packets were processed.
-    await client.emit('game:getPlayer');
+    await client.send('game:getPlayer');
     expect(session.store.getState()).toMatchObject({ state: 'active', counter: 42 });
 
     session.close();
     game.setCounter(41);
-    await client.emit('game:getPlayer');
+    await client.send('game:getPlayer');
     expect(session.store.getState().counter).toBe(42);
   });
 });

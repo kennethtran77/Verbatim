@@ -61,7 +61,7 @@ const GameLobby = ({ gameSettings, gameState, gameCode, playerId, players, timeT
   const isSelfReady: boolean = players.find(p => p.id === playerId)?.ready ?? false;
   const shareUrl = useMemo(() => `${window.location.origin}/join/${gameCode}`, [gameCode]);
   const [copied, setCopied] = useState(false);
-  const sound = useServices().getSound();
+  const sound = useServices().sound;
 
   // A pop when someone joins after you arrived, not for the players already here.
   const playerCount = useRef(players.length);

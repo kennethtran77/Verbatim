@@ -40,7 +40,7 @@ export type ConjugationRaceGameProps = {
 const ConjugationRaceGame = ({ playerId, players, gameState, gameCounter, gameSettings, race, onSubmitAnswer }: ConjugationRaceGameProps) => {
   const [inputValue, setInputValue] = useState('');
   const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => setInputValue(e.target.value), []);
-  const sound = useServices().getSound();
+  const sound = useServices().sound;
 
   // Each new answer is marked by ear. Answers already in a resumed snapshot stay quiet.
   const lastAnswer = race?.lastAnswer;

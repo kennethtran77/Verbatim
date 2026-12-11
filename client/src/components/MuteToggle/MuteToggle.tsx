@@ -7,7 +7,7 @@ import styles from './MuteToggle.module.css';
 
 /** Turns game sounds on or off; the choice is remembered on this device. */
 const MuteToggle = () => {
-  const sound = useServices().getSound();
+  const sound = useServices().sound;
   const muted = useSyncExternalStore(sound.subscribe, sound.isMuted);
 
   return (

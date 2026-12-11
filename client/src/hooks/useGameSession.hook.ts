@@ -1,12 +1,12 @@
 import { useState, useEffect, useSyncExternalStore } from "react";
 import { useServices } from "../contexts/services";
-import { GameSession } from "../api/game";
+import { GameSession } from "../api/game_session";
 import { GameView } from "../api/game_store";
-import { ConnectionState } from '../api/event_handler';
+import { ConnectionState } from '../api/request_client';
 
 /** Joins a game on every (re)connection and closes the previous session when it is replaced. */
 const useGameSession = (gameCode: string): [GameSession | null, boolean, ConnectionState, string] => {
-  const { getApi } = useServices();
+  const { api } = useServices();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [session, setSession] = useState<GameSession | null>(null);
   const [connection, setConnection] = useState<ConnectionState>('connecting');
@@ -22,7 +22,7 @@ const useGameSession = (gameCode: string): [GameSession | null, boolean, Connect
     };
     setError('');
     setIsLoading(true);
-    const unsubscribe = getApi().onConnectionChange(async state => {
+    const unsubscribe = api.onConnectionChange(async state => {
       const request = ++generation;
       setConnection(state);
       if (state !== 'connected' || !gameCode) {
@@ -30,7 +30,7 @@ const useGameSession = (gameCode: string): [GameSession | null, boolean, Connect
         return;
       }
       setIsLoading(true);
-      const res = await getApi().joinGame(gameCode);
+      const res = await api.joinGame(gameCode);
       if (request !== generation) {
         res.data?.close();
         return;
@@ -44,7 +44,7 @@ const useGameSession = (gameCode: string): [GameSession | null, boolean, Connect
       unsubscribe();
       current?.close();
     };
-  }, [gameCode, getApi]);
+  }, [gameCode, api]);
 
   return [session, isLoading, connection, error];
 };

@@ -3,8 +3,8 @@ import type { GameConnectionData } from '@verbatim/shared/game';
 import type { Verb } from '@verbatim/shared/conjugation_race';
 import { SKIP_COOLDOWN_MS } from '@verbatim/shared/conjugation_race';
 import { ANSWER_HISTORY_LIMIT, canSubmit, createGameStore, createInitialView, GameAction, reduceGame } from '../../src/api/game_store';
-import initApi from '../../src/api/api';
-import type { EventHandler } from '../../src/api/event_handler';
+import { createApi } from '../../src/api/api';
+import type { RequestClient } from '../../src/api/request_client';
 
 const verb = (infinitive: string): Verb => ({
   infinitive, tense: { value: 'PRESENT', display: 'Présent' }, subject: 'je', pronominal: false,
@@ -23,7 +23,7 @@ const replay = (actions: GameAction[], snapshot = lobby) => actions.reduce(reduc
 describe('game store', () => {
   it('follows a lobby through a full round', () => {
     const view = replay([
-      { name: 'game:playerJoined', args: [{ id: 'them', gameCode: 'ABC123', username: 'Lime' }] },
+      { name: 'game:playerJoined', args: [{ id: 'them', gameCode: 'ABC123', username: 'Lime', ready: false }] },
       { name: 'game:playerReadyChange', args: [{ playerId: 'me', newReadyState: true }] },
       { name: 'game:stateChange', args: ['starting'] },
       { name: 'game:stateChange', args: ['active'] },
@@ -37,7 +37,7 @@ describe('game store', () => {
 
     expect(view.state).toBe('active');
     expect(view.counter).toBe(60);
-    expect(view.players.map(p => [p.id, p.ready])).toEqual([['me', true], ['them', undefined]]);
+    expect(view.players.map(p => [p.id, p.ready])).toEqual([['me', true], ['them', false]]);
     expect(view.conjugationRace).toMatchObject({
       currentVerb: verb('avoir'),
       verbsSeen: 2,
@@ -124,23 +124,23 @@ describe('answer submission', () => {
 
   it('sends the verb number, and drops a second submit while the first awaits its reply', async () => {
     let reply!: () => void;
-    const emit = vi.fn((event: string) => event === 'game:conjugationRace:submitAnswer'
+    const send = vi.fn((event: string) => event === 'game:conjugationRace:submitAnswer'
       ? new Promise(resolve => { reply = () => resolve({ success: true, message: '', data: { correct: true, correctAnswer: 'suis', nextVerb: verb('avoir') } }); })
       : Promise.resolve({ success: false, message: '' }));
     const handler = {
       onConnectionChange: () => () => {},
-      emit,
-      emitAndListen: async () => ({
+      send,
+      sendAndListen: async () => ({
         response: { success: true, message: '', data: { ...lobby, state: 'active', conjugationRace: { currentVerb: verb('être'), leaderboard: [], verbsSeen: 1, verbsCorrect: 0, verbsIncorrect: 0 } } },
         unsubscribe: () => {},
       }),
-    } as unknown as EventHandler;
-    const session = (await initApi(handler).joinGame('ABC123')).data!;
+    } as unknown as RequestClient;
+    const session = (await createApi(handler).joinGame('ABC123')).data!;
 
     const first = session.submitAnswer('suis');
     await session.submitAnswer('ai');
-    expect(emit).toHaveBeenCalledOnce();
-    expect(emit).toHaveBeenCalledWith('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'suis' });
+    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledWith('game:conjugationRace:submitAnswer', { verbNumber: 1, answer: 'suis' });
 
     reply();
     await first;

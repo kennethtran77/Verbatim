@@ -1,5 +1,5 @@
 import type { RequestArgs, RequestName, RequestReply, ServerEventName, ServerEvents } from '@verbatim/shared/events';
-import type { ConnectionState } from './event_handler';
+import type { ConnectionState } from './request_client';
 
 /**
  * Any event the server sends, as a union with one member per event, such as

@@ -1,6 +1,6 @@
 import type { Socket } from 'socket.io-client';
 import type { SocketIORequests, SocketIOServerEvents } from '@verbatim/shared/socket_io';
-import type { ConnectionState } from './event_handler';
+import type { ConnectionState } from './request_client';
 import type { EventTransport, ServerEvent } from './event_transport';
 
 /** Bridge for Socket.IO's emit overloads; the transport port keeps callers typed. */
