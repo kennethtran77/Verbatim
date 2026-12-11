@@ -1,5 +1,4 @@
 import { RequestName, RequestPayload, RequestReply } from "@verbatim/shared/events";
-import Response from "@verbatim/shared/response";
 
 /** Handles an event that carries no payload; it gets `undefined`, whatever the client sent. */
 type HandlerWithoutPayload<K extends RequestName> = {
@@ -21,10 +20,6 @@ export type Handler<K extends RequestName> =
 
 /** A feature's handlers, keyed by event name. */
 export type Handlers = { [K in RequestName]?: Handler<K> };
-
-export const ok = <T>(message: string, data?: T): Response<T> => ({ success: true, message, data });
-
-export const fail = (message: string): Response<never> => ({ success: false, message });
 
 /** Merges features' handler tables; an event handled twice is a startup error, not a silent override. */
 export const combineHandlers = (...tables: Handlers[]): Handlers =>

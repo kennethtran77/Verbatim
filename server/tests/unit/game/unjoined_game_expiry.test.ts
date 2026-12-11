@@ -1,20 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import createLiveGameService, { UNJOINED_GAME_TTL_MS } from '../../../src/features/game/services/live_game_service';
-import createMemLiveGameRepository from '../../../src/features/game/services/live_repository';
-import { Game } from '../../../src/features/game/models/game';
-import { noGameMode } from '../../helpers/game_context';
+import { createLiveGameService, UNJOINED_GAME_TTL_MS } from '../../../src/features/game/services/live_game_service';
+import { createInMemoryLiveGameRepository } from '../../../src/features/game/adapters/memory';
+import { createTestLogger, noGameMode } from '../../helpers/game_context';
 
 const setup = () => {
-  const repository = createMemLiveGameRepository();
-  let next = 0;
-  const service = createLiveGameService(
-    repository,
-    (mode, duration, tenses, maxPlayers) => ({
-      success: true, message: '', data: new Game({ emit: vi.fn() }, `GAME${next++}`, { mode, duration, tenses, maxPlayers }, noGameMode),
-    }),
-    { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  );
-  const create = () => service.createGame('conjugation-race', { minutes: 1, seconds: 0 }, [], 4).data!;
+  const repository = createInMemoryLiveGameRepository();
+  const service = createLiveGameService(repository, { 'test-mode': noGameMode }, { emit: vi.fn() }, createTestLogger());
+  const create = () => service.createGame({ mode: 'test-mode', duration: { minutes: 1, seconds: 0 }, tenses: [], maxPlayers: 4 });
   return { repository, service, create };
 };
 

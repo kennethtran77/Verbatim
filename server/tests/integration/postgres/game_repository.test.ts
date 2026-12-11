@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import createPostgresGameRepository from '../../../src/features/game/adapters/postgres';
+import { createPostgresGameRepository, insertGameRows, withTransaction } from '../../../src/features/game/adapters/postgres';
 import { Game } from '../../../src/features/game/models/game';
 import { EventEmitterService } from '../../../src/ports/event_emitter';
 import { getTestPool } from '../../helpers/test_db';
@@ -26,6 +26,8 @@ function buildGame(code: string): Game {
 describe('PostgresGameRepository', () => {
   const pool = getTestPool();
   const repo = createPostgresGameRepository(pool);
+  // Modes save games through insertGameRows inside their own transaction; these tests do the same.
+  const save = (game: Game) => withTransaction(pool, client => insertGameRows(client, game));
 
   it('returns null for an unknown game code', async () => {
     const result = await repo.getGameData('ZZZZZ');
@@ -34,7 +36,7 @@ describe('PostgresGameRepository', () => {
 
   it('persists a game and reads back its core fields', async () => {
     const game = buildGame('ABC123');
-    await repo.saveGameData(game);
+    await save(game);
 
     const data = await repo.getGameData('ABC123');
     expect(data).not.toBeNull();
@@ -48,7 +50,7 @@ describe('PostgresGameRepository', () => {
 
   it('persists every tense associated with the game', async () => {
     const game = buildGame('TENSES');
-    await repo.saveGameData(game);
+    await save(game);
 
     const data = await repo.getGameData('TENSES');
     expect(data!.tenses).toHaveLength(2);
@@ -59,8 +61,8 @@ describe('PostgresGameRepository', () => {
     const a = buildGame('AAAAA');
     const b = buildGame('BBBBB');
     b.settings.maxPlayers = 8;
-    await repo.saveGameData(a);
-    await repo.saveGameData(b);
+    await save(a);
+    await save(b);
 
     const dataA = await repo.getGameData('AAAAA');
     const dataB = await repo.getGameData('BBBBB');

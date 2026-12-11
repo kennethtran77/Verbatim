@@ -1,11 +1,10 @@
-import { Router } from "express";
-import { RequestHandler, RequestHandlerService, RequestMethod } from "../../ports/request_handler";
+import { Router as ExpressRouter } from "express";
+import { RequestMethod, RouteHandler, Router } from "../../ports/router";
 import { Logger } from "../../ports/logger";
 
-/** Uses the Express implementation of handling requests */
-export const createExpressRequestHandler = (router: Router, logger: Logger): RequestHandlerService => {
-  // Registers a request handler for a specific HTTP method and path
-  const register = (method: RequestMethod) => <T>(path: string, handler: RequestHandler<T>) => {
+/** Registers routes on an Express router; a reply is sent as JSON, with 400 for a failed one. */
+export const createExpressRouter = (router: ExpressRouter, logger: Logger): Router => {
+  const register = (method: RequestMethod) => <T>(path: string, handler: RouteHandler<T>) => {
     router[method](path, async (req, res) => {
       try {
         const response = await handler({

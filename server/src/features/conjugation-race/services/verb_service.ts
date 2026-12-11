@@ -1,5 +1,5 @@
-import { Subject, Verb } from "../models/conjugation_race";
-import { Tense, TenseValue } from "../../game/models/tenses";
+import { Subject, Verb } from "@verbatim/shared/conjugation_race";
+import { Tense, TenseValue } from "@verbatim/shared/tenses";
 import commonVerbs from "../data/common_verbs.json";
 
 export interface VerbService {
@@ -77,7 +77,7 @@ const parseInfinitive = (infinitive: string) => ({
   reflexive: REFLEXIVE_PREFIX.test(infinitive),
 });
 
-const createVerbService = (
+export const createVerbService = (
   pool: WeightedVerb[] = commonVerbs,
   random: () => number = Math.random,
 ): VerbService => {
@@ -172,5 +172,3 @@ const createVerbService = (
     acceptedAnswers,
   };
 };
-
-export default createVerbService;

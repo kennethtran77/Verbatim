@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKIP_COOLDOWN_MS } from '@verbatim/shared/conjugation_race';
 import { ConjugationRace } from '../../../src/features/conjugation-race/models/conjugation_race';
-import createVerbService from '../../../src/features/conjugation-race/services/verb_service';
+import { createVerbService } from '../../../src/features/conjugation-race/services/verb_service';
 import { Game } from '../../../src/features/game/models/game';
 import { Player } from '../../../src/features/game/models/player';
 import { EventEmitterService } from '../../../src/ports/event_emitter';
@@ -22,8 +22,9 @@ const startRace = () => {
   }, created => new ConjugationRace(created, noopEmitter, verbService, unusedRepository, () => clock.time));
   const race = game.modeLogic as ConjugationRace;
   race.start([new Player('p1', 'RACE01', 'Kiwi')]);
+  game.setState('active');
   const answerTo = (n: number) => verbService.conjugateVerb(race.verbList[n - 1]);
-  return { race, clock, answerTo };
+  return { game, race, clock, answerTo };
 };
 
 describe('ConjugationRace.submitAnswer', () => {
@@ -64,6 +65,12 @@ describe('ConjugationRace.submitAnswer', () => {
     race.submitAnswer('p1', 1, '');
     expect(race.submitAnswer('p1', 2, 'x').success).toBe(true);
     expect(race.submitAnswer('p1', 3, 'y').success).toBe(true);
+  });
+
+  it('refuses answers once the round is over', () => {
+    const { game, race, answerTo } = startRace();
+    game.setState('ending');
+    expect(race.submitAnswer('p1', 1, answerTo(1))).toEqual({ success: false, message: 'This game is not active.' });
   });
 
   it('refuses a player who is not in the round', () => {

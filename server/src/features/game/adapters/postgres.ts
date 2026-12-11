@@ -1,6 +1,6 @@
-import { Game, GameData } from "../models/game";
+import { Game } from "../models/game";
 import { Pool, PoolClient } from 'pg';
-import { GameRepository } from "../ports/repository";
+import { GameData, GameRepository } from "../ports/repository";
 
 /** Runs queries in one transaction, so a failure leaves no partial game record. */
 export const withTransaction = async <T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> => {
@@ -30,13 +30,11 @@ export const insertGameRows = async (client: PoolClient, game: Game) => {
   }
 };
 
-const createPostgresGameRepository = (
+/** Reads finished games from Postgres. */
+export const createPostgresGameRepository = (
   pool: Pool
 ): GameRepository => {
   return {
-    async saveGameData(game) {
-      await withTransaction(pool, client => insertGameRows(client, game));
-    },
     async getGameData(gameCode) {
       const result = await pool.query(
         'SELECT * FROM game WHERE code = $1;',
@@ -70,5 +68,3 @@ const createPostgresGameRepository = (
     }
   }
 };
-
-export default createPostgresGameRepository;

@@ -1,20 +1,8 @@
 import { Player, toPublicPlayer } from "./player";
 import { GameModeFactory, GameModeLogic } from "./game_mode";
-import { Duration, GameConnectionData, GameSettings, GameState } from "@verbatim/shared/game";
+import { GameConnectionData, GameSettings, GameState } from "@verbatim/shared/game";
 import { ServerEventName, ServerEvents } from "@verbatim/shared/events";
 import { EventEmitterService } from "../../../ports/event_emitter";
-
-export { GameState, GameConnectionData, GameSettings, Duration } from "@verbatim/shared/game";
-
-export class GameData {
-  code: string;
-  mode: string;
-  tenses: string[];
-  duration: Duration;
-  maxPlayers: number;
-  startTime: Date;
-  endTime: Date;
-}
 
 export class Game {
   code: string;

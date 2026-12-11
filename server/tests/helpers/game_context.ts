@@ -3,9 +3,9 @@ import { RequestArgs, RequestName, RequestReply } from '@verbatim/shared/events'
 import { createGameContext, createGameHandlers, GameContext } from '../../src/features/game';
 import { createRaceHandlers } from '../../src/features/conjugation-race/handlers';
 import { combineHandlers, Handlers } from '../../src/ports/handlers';
-import createMemLiveGameRepository from '../../src/features/game/services/live_repository';
+import { createInMemoryLiveGameRepository } from '../../src/features/game/adapters/memory';
 import { createConjugationRaceMode } from '../../src/features/conjugation-race/models/conjugation_race';
-import createVerbService from '../../src/features/conjugation-race/services/verb_service';
+import { createVerbService } from '../../src/features/conjugation-race/services/verb_service';
 import { ConjugationRaceRepository } from '../../src/features/conjugation-race/ports/repository';
 import { GameModeFactory } from '../../src/features/game/models/game_mode';
 import { EventEmitterService } from '../../src/ports/event_emitter';
@@ -20,7 +20,7 @@ export const createTestGameContext = (eventEmitter: EventEmitterService = { emit
     getGameHistory: vi.fn(),
     getPlayerVerbResponses: vi.fn(),
   };
-  const context = createGameContext(createTestLogger(), eventEmitter, createMemLiveGameRepository(), {
+  const context = createGameContext(createTestLogger(), eventEmitter, createInMemoryLiveGameRepository(), {
     'conjugation-race': createConjugationRaceMode(eventEmitter, createVerbService(), repository),
   });
   return { context, saveGameData: repository.saveGameData };

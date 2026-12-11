@@ -1,15 +1,11 @@
 import { Game } from "../../game/models/game";
 import { GameModeLogic } from "../../game/models/game_mode";
 import { Player } from "../../game/models/player";
-import { AnswerResult, SKIP_COOLDOWN_MS } from "@verbatim/shared/conjugation_race";
-import Response from "@verbatim/shared/response";
-import { LeaderboardValue, Verb, VerbResponse } from "@verbatim/shared/conjugation_race";
+import Response, { fail, ok } from "@verbatim/shared/response";
+import { AnswerResult, LeaderboardValue, SKIP_COOLDOWN_MS, Verb, VerbResponse } from "@verbatim/shared/conjugation_race";
 import { EventEmitterService } from "../../../ports/event_emitter";
 import { VerbService } from "../services/verb_service";
 import { ConjugationRaceRepository } from "../ports/repository";
-import { fail, ok } from "../../../ports/handlers";
-
-export { LeaderboardValue, Verb, VerbResponse, Subject } from "@verbatim/shared/conjugation_race";
 
 /** One player's progress through the race. */
 export interface RaceProgress {
@@ -80,10 +76,14 @@ export class ConjugationRace implements GameModeLogic {
 
   /**
    * Checks a player's answer to their current verb and advances them to the next one.
-   * Refuses an answer for a verb the player has already passed, so a late or repeated submission
-   * is never marked against a verb they have not seen, and a skip within SKIP_COOLDOWN_MS of the last.
+   * Refuses:
+   * - any answer outside an active round;
+   * - an answer for a verb the player has already passed, so a late or repeated submission is
+   *   never marked against a verb they have not seen;
+   * - a skip within SKIP_COOLDOWN_MS of the player's last skip.
    */
   submitAnswer(playerId: string, verbNumber: number, input: string): Response<AnswerResult> {
+    if (this.game.state !== 'active') return fail('This game is not active.');
     const progress = this.getProgress(playerId);
     if (!progress) return fail('You are not in this round.');
     if (verbNumber !== progress.verbsSeen) return fail('That verb has already been answered.');

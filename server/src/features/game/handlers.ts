@@ -1,10 +1,12 @@
-import Response from "@verbatim/shared/response";
-import { Game, GameState } from "./models/game";
+import Response, { fail, ok } from "@verbatim/shared/response";
+import { GameState } from "@verbatim/shared/game";
+import { Game } from "./models/game";
 import { Player, toPublicPlayer } from "./models/player";
-import { LiveGameRepository } from "./services/live_repository";
+import { LiveGameRepository } from "./ports/live_repository";
+import { Tense, tenses as allTenses } from "@verbatim/shared/tenses";
 import { isCreateGamePayload, isGameCodePayload } from "./controllers/payloads";
 import type { GameContext } from ".";
-import { Handlers, fail, ok } from "../../ports/handlers";
+import { Handlers } from "../../ports/handlers";
 
 /** The sender of an in-game action, and the game they are in. */
 export interface InGame {
@@ -37,8 +39,14 @@ const statusMessages: Record<GameState, string> = {
   ending: 'The game is currently ending.',
 };
 
+/** The tenses with these values, or undefined if any value is not a tense. */
+const findTenses = (values: string[]): Tense[] | undefined => {
+  const found = values.map(value => allTenses.find(tense => tense.value === value));
+  return found.every(tense => tense !== undefined) ? found as Tense[] : undefined;
+};
+
 export const createGameHandlers = ({
-  liveRepository, liveGameService, gameModes, tenseStore, generateUsername, logger,
+  liveRepository, liveGameService, gameModes, generateUsername, logger,
 }: GameContext): Handlers => {
   const inGame = createInGame(liveRepository);
 
@@ -67,11 +75,11 @@ export const createGameHandlers = ({
         if (maxPlayers > MAX_PLAYERS) return fail(`The game cannot have more than ${MAX_PLAYERS} players.`);
         if (!tenses.length) return fail('The game must contain at least one tense.');
 
-        const tenseItems = tenseStore.validateTenses(tenses);
-        if (!tenseItems.data) return fail(tenseItems.message);
+        const chosenTenses = findTenses(tenses);
+        if (!chosenTenses) return fail('Invalid tenses.');
 
-        const created = liveGameService.createGame(mode, duration, tenseItems.data, maxPlayers);
-        return created.data ? ok(created.message, created.data.code) : fail(created.message);
+        const game = liveGameService.createGame({ mode, duration, tenses: chosenTenses, maxPlayers });
+        return ok('Created new game', game.code);
       },
     },
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import createVerbService from '../../../src/features/conjugation-race/services/verb_service';
-import { Tense, tenses } from '../../../src/features/game/models/tenses';
-import { Verb } from '../../../src/features/conjugation-race/models/conjugation_race';
+import { createVerbService } from '../../../src/features/conjugation-race/services/verb_service';
+import { Tense, tenses } from '@verbatim/shared/tenses';
+import { Verb } from '@verbatim/shared/conjugation_race';
 
 const PRESENT: Tense = { display: 'Indicatif Présent', value: 'PRESENT' };
 const PASSE_COMPOSE: Tense = { display: 'Indicatif passé composé', value: 'PASSE_COMPOSE' };

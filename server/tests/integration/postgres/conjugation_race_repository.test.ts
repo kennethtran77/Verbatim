@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import createPostgresConjugationRaceRepository from '../../../src/features/conjugation-race/adapters/postgres';
+import { createPostgresConjugationRaceRepository } from '../../../src/features/conjugation-race/adapters/postgres';
 import { ConjugationRace } from '../../../src/features/conjugation-race/models/conjugation_race';
 import { Game } from '../../../src/features/game/models/game';
 import { Player } from '../../../src/features/game/models/player';
-import createVerbService from '../../../src/features/conjugation-race/services/verb_service';
+import { createVerbService } from '../../../src/features/conjugation-race/services/verb_service';
 import { EventEmitterService } from '../../../src/ports/event_emitter';
 import { getTestPool } from '../../helpers/test_db';
 

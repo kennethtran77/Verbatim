@@ -203,7 +203,7 @@ describe('game reconnection over Socket.IO', () => {
     const resumed = await client.emit('game:joinGame', { gameCode: game.code });
     expect(resumed.data!.initialPlayers).toContainEqual(expect.objectContaining({ id: playerId, ready: true }));
     expect(game.players.size).toBe(1);
-    const other = context.liveGameService.createGame('conjugation-race', { minutes: 1, seconds: 0 }, game.settings.tenses, 2).data!;
+    const other = context.liveGameService.createGame({ ...game.settings, maxPlayers: 2 });
     expect((await client.emit('game:joinGame', { gameCode: other.code })).success).toBe(false);
   });
 

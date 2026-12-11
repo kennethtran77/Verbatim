@@ -1,20 +1,15 @@
-import Request, { RequestHandlerService, RouteBinder } from "../../../ports/request_handler";
+import { ok } from "@verbatim/shared/response";
+import { RouteBinder } from "../../../ports/router";
 import { ConjugationRaceRepository } from "../ports/repository";
 
-export const createConjugationRaceRouteBinder = (
-  repository: ConjugationRaceRepository,
-): RouteBinder => (requestHandler: RequestHandlerService) => {
-  requestHandler.get('/', async () => {
-    return { success: true, message: 'API is running' };
+/** History routes for finished Conjugation Race games. */
+export const createConjugationRaceRoutes = (repository: ConjugationRaceRepository): RouteBinder => router => {
+  router.get('/:code/player/:playerId/responses', async ({ pathParams }) => {
+    const verbResponses = await repository.getPlayerVerbResponses(pathParams.code, pathParams.playerId);
+    return ok('Verb responses retrieved', verbResponses);
   });
-  requestHandler.get('/:code/player/:playerId/responses', async (request: Request) => {
-    const { code, playerId } = request.pathParams;
-    const verbResponses = await repository.getPlayerVerbResponses(code, playerId);
-    return { success: true, message: 'Verb responses retrieved', data: verbResponses };
-  });
-  requestHandler.get('/:code/history', async (request: Request) => {
-    const { code } = request.pathParams;
-    const gameHistory = await repository.getGameHistory(code);
-    return { success: true, message: 'Game history retrieved', data: gameHistory };
+  router.get('/:code/history', async ({ pathParams }) => {
+    const gameHistory = await repository.getGameHistory(pathParams.code);
+    return ok('Game history retrieved', gameHistory);
   });
 };

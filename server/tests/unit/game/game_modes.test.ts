@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGameContext, createGameHandlers } from '../../../src/features/game';
-import createMemLiveGameRepository from '../../../src/features/game/services/live_repository';
+import { createInMemoryLiveGameRepository } from '../../../src/features/game/adapters/memory';
 import { GameModeFactory } from '../../../src/features/game/models/game_mode';
 import { createTestLogger, send } from '../../helpers/game_context';
 
@@ -16,7 +16,7 @@ describe('registered gamemodes', () => {
       snapshot: playerId => ({ counter: playerId.length }),
       save,
     });
-    const context = createGameContext(createTestLogger(), { emit: vi.fn() }, createMemLiveGameRepository(), { 'test-mode': createTestMode });
+    const context = createGameContext(createTestLogger(), { emit: vi.fn() }, createInMemoryLiveGameRepository(), { 'test-mode': createTestMode });
     const handlers = createGameHandlers(context);
 
     const code = send(handlers, 'game:createGame', 'a', { mode: 'test-mode', duration: { minutes: 0, seconds: 30 }, tenses: ['PRESENT'], maxPlayers: 2 }).data!;
@@ -33,7 +33,7 @@ describe('registered gamemodes', () => {
   });
 
   it('rejects a mode that is not registered', () => {
-    const context = createGameContext(createTestLogger(), { emit: vi.fn() }, createMemLiveGameRepository(), {});
+    const context = createGameContext(createTestLogger(), { emit: vi.fn() }, createInMemoryLiveGameRepository(), {});
     const res = send(createGameHandlers(context), 'game:createGame', 'a', { mode: 'conjugation-race', duration: { minutes: 1, seconds: 0 }, tenses: ['PRESENT'], maxPlayers: 2 });
     expect(res).toMatchObject({ success: false, message: 'Invalid gamemode.' });
   });

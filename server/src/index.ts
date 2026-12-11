@@ -11,18 +11,18 @@ import { createGameContext, createGameHandlers } from './features/game';
 import { createRaceHandlers } from './features/conjugation-race/handlers';
 import { combineHandlers } from './ports/handlers';
 import { createConjugationRaceMode } from './features/conjugation-race/models/conjugation_race';
-import createVerbService from './features/conjugation-race/services/verb_service';
+import { createVerbService } from './features/conjugation-race/services/verb_service';
 import { GameModes } from './features/game/models/game_mode';
-import createGameRouteBinder from './features/game/controllers/rest';
-import { createConjugationRaceRouteBinder } from './features/conjugation-race/controllers/rest';
+import { createGameRoutes } from './features/game/controllers/rest';
+import { createConjugationRaceRoutes } from './features/conjugation-race/controllers/rest';
 import { createSocketIOConnectionHandler } from './adapters/socket_io/connection';
 import { createSocketIOEventEmitter } from './adapters/socket_io/event_emitter';
-import { createExpressRequestHandler } from './adapters/express/request_handler';
-import createMemLiveGameRepository from './features/game/services/live_repository';
-import createPostgresConjugationRaceRepository from './features/conjugation-race/adapters/postgres';
-import createPostgresGameRepository from './features/game/adapters/postgres';
-import { RouteBinder } from './ports/request_handler';
-import createConsoleLogger from './adapters/console/logger';
+import { createExpressRouter } from './adapters/express/router';
+import { createInMemoryLiveGameRepository } from './features/game/adapters/memory';
+import { createPostgresConjugationRaceRepository } from './features/conjugation-race/adapters/postgres';
+import { createPostgresGameRepository } from './features/game/adapters/postgres';
+import { RouteBinder } from './ports/router';
+import { createConsoleLogger } from './adapters/console/logger';
 
 dotenv.config();
 
@@ -63,7 +63,7 @@ const eventEmitter = createSocketIOEventEmitter(gameNamespace);
 const logger = createConsoleLogger(env);
 
 // Repositories
-const liveGameRepository = createMemLiveGameRepository();
+const liveGameRepository = createInMemoryLiveGameRepository();
 const gameRepository = createPostgresGameRepository(pool);
 const conjugationRaceRepository = createPostgresConjugationRaceRepository(pool);
 
@@ -79,20 +79,23 @@ const playerSessions = createPlayerSessionService(randomUUID);
 // Socket.IO: every feature's handlers, built once; each connection only binds them
 const handlers = combineHandlers(
   createGameHandlers(gameContext),
-  createRaceHandlers(gameContext.liveRepository),
+  createRaceHandlers(liveGameRepository),
 );
 gameNamespace.on('connection', createSocketIOConnectionHandler(
-  handlers, playerSessions, gameContext.liveGameService.leave, gameContext.logger,
+  handlers, playerSessions, gameContext.liveGameService.leave, logger,
 ));
 
 // REST: mount each feature's routes under /api, leaving page paths like /game/:code to the SPA
 const mountRoutes = (path: string, bindRoutes: RouteBinder) => {
   const router = express.Router();
   app.use(path, router);
-  bindRoutes(createExpressRequestHandler(router, gameContext.logger));
+  bindRoutes(createExpressRouter(router, logger));
 };
-mountRoutes('/api/game', createGameRouteBinder(gameRepository));
-mountRoutes('/api/conjugation', createConjugationRaceRouteBinder(conjugationRaceRepository));
+app.get('/api', (req, res) => {
+  res.json({ success: true, message: 'API is running' });
+});
+mountRoutes('/api/game', createGameRoutes(gameRepository));
+mountRoutes('/api/conjugation', createConjugationRaceRoutes(conjugationRaceRepository));
 app.use('/api', (req, res) => {
   res.status(404).json({ success: false, message: 'Not found.' });
 });

@@ -1,5 +1,6 @@
+/** Writes server logs. Arguments are logged as console.log would show them. */
 export interface Logger {
-  info: (...log: any) => void;
-  warn: (...log: any) => void;
-  error: (...log: any) => void;
+  info: (...args: unknown[]) => void;
+  warn: (...args: unknown[]) => void;
+  error: (...args: unknown[]) => void;
 }

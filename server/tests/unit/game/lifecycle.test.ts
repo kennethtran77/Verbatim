@@ -9,9 +9,9 @@ const setup = (playerCount: number) => {
   const handlers = createGameHandlers(context);
   const setReady = (id: string) => send(handlers, 'game:setReady', id);
   const leave = (id: string) => context.liveGameService.leave(id);
-  const game: Game = context.liveGameService.createGame(
-    'conjugation-race', { minutes: 1, seconds: 0 }, [{ value: 'PRESENT', display: 'Present' }], 4,
-  ).data!;
+  const game: Game = context.liveGameService.createGame({
+    mode: 'conjugation-race', duration: { minutes: 1, seconds: 0 }, tenses: [{ value: 'PRESENT', display: 'Present' }], maxPlayers: 4,
+  });
   const players = Array.from({ length: playerCount }, (_, i) => `player-${i}`);
   players.forEach(id => context.liveGameService.createPlayer(id, game, id));
   const readyAll = () => players.forEach(setReady);
@@ -35,11 +35,14 @@ describe('game lifecycle', () => {
   });
 
   it('stops the old countdown when it is cancelled and restarted within a second', () => {
-    const { context, game, readyAll, gameStarts } = setup(2);
+    const { context, game, players, readyAll, leave, setReady, gameStarts } = setup(2);
     readyAll();
     vi.advanceTimersByTime(500);
-    context.liveGameService.stopGameCountdown(game);
-    context.liveGameService.startGameCountdown(game);
+    // A player leaving cancels the countdown; a newcomer readying up restarts it.
+    leave(players[1]);
+    expect(game.state).toBe('waiting');
+    context.liveGameService.createPlayer('late', game, 'late');
+    setReady('late');
     vi.advanceTimersByTime(1000);
     expect(game.counter).toBe(4);
     vi.advanceTimersByTime(4000);
@@ -94,11 +97,11 @@ describe('game lifecycle', () => {
     expect(emit).toHaveBeenCalledWith('game:playerReadyChange', [players[0], players[1]], { playerId: players[0], newReadyState: true });
   });
 
-  it('tells the players a game is destroyed before removing them', () => {
-    const { context, emit, game, players } = setup(2);
-    context.liveGameService.removeGame(game.code);
-    expect(emit).toHaveBeenCalledWith('game:destroy', players);
-    expect(context.liveRepository.getPlayer(players[0])).toBeUndefined();
+  it('forgets the game and its players once the last player leaves', () => {
+    const { context, leave, game, players } = setup(2);
+    players.forEach(leave);
+    expect(context.liveRepository.getGame(game.code)).toBeUndefined();
+    expect(players.map(id => context.liveRepository.getPlayer(id))).toEqual([undefined, undefined]);
   });
 
   it('replies that a player who is not in a game is not in one', () => {

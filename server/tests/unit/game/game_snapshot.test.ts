@@ -8,12 +8,12 @@ describe('game snapshots across round transitions', () => {
   it('keeps the same players and can resume an active or completed round after the real countdown', async () => {
     vi.useFakeTimers();
     const { context, saveGameData } = createTestGameContext();
-    const game = context.liveGameService.createGame('conjugation-race', { minutes: 0, seconds: 30 }, [{ value: 'PRESENT', display: 'Present' }], 4).data!;
+    const game = context.liveGameService.createGame({ mode: 'conjugation-race', duration: { minutes: 0, seconds: 30 }, tenses: [{ value: 'PRESENT', display: 'Present' }], maxPlayers: 4 });
     const first = context.liveGameService.createPlayer('first', game, 'First');
     const second = context.liveGameService.createPlayer('second', game, 'Second');
     game.markPlayerReady(first.id);
     game.markPlayerReady(second.id);
-    context.liveGameService.startGameCountdown(game);
+    context.liveGameService.startCountdownIfAllReady(game);
     expect(game.getConnectionData(first.id).state).toBe('starting');
     vi.advanceTimersByTime(5000);
     expect(game.state).toBe('active');
@@ -32,7 +32,7 @@ describe('game snapshots across round transitions', () => {
 
   it('gives a player who was not in the round no race snapshot', () => {
     const { context } = createTestGameContext();
-    const game = context.liveGameService.createGame('conjugation-race', { minutes: 1, seconds: 0 }, [{ value: 'PRESENT', display: 'Present' }], 4).data!;
+    const game = context.liveGameService.createGame({ mode: 'conjugation-race', duration: { minutes: 1, seconds: 0 }, tenses: [{ value: 'PRESENT', display: 'Present' }], maxPlayers: 4 });
     expect(game.getConnectionData('nobody').conjugationRace).toBeUndefined();
   });
 });

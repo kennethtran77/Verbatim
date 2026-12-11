@@ -1,9 +1,9 @@
 import { Pool } from "pg";
-import { Verb, VerbResponse } from "../models/conjugation_race";
+import { Verb, VerbResponse } from "@verbatim/shared/conjugation_race";
 import { ConjugationRaceRepository } from "../ports/repository";
 import { insertGameRows, withTransaction } from "../../game/adapters/postgres";
 
-const createPostgresConjugationRaceRepository = (
+export const createPostgresConjugationRaceRepository = (
   pool: Pool,
 ): ConjugationRaceRepository => {
   return {
@@ -65,5 +65,3 @@ const createPostgresConjugationRaceRepository = (
     }
   }
 };
-
-export default createPostgresConjugationRaceRepository;

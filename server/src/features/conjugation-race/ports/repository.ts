@@ -1,5 +1,6 @@
 import { Game } from "../../game/models/game";
-import { ConjugationRace, VerbResponse } from "../models/conjugation_race";
+import { VerbResponse } from "@verbatim/shared/conjugation_race";
+import { ConjugationRace } from "../models/conjugation_race";
 
 export interface ConjugationRaceRepository {
   // Saves a finished game and its race results

@@ -1,9 +1,8 @@
 import { Logger } from "../../ports/logger";
 
-const createConsoleLogger = (env: 'dev' | 'prod'): Logger => ({
-  info: (...log: any) => env === 'dev' ? console.info(...log) : {},
-  warn: (...log: any) => env === 'dev' ? console.warn(...log) : {},
-  error: (...log: any) => console.error(...log),
+/** Logs to the console; in production only errors are written. */
+export const createConsoleLogger = (env: 'dev' | 'prod'): Logger => ({
+  info: (...args) => { if (env === 'dev') console.info(...args); },
+  warn: (...args) => { if (env === 'dev') console.warn(...args); },
+  error: (...args) => { console.error(...args); },
 });
-
-export default createConsoleLogger;
